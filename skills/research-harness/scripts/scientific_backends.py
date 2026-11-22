@@ -59,7 +59,7 @@ def validate_advanced(fig, project, root, maps, data, require, add, resolve):
         require(bool(source and source.get("path")),"schematic_source","Source-bound editable scene required",fid)
         if source:
             scene=json.loads(resolve(root,source["path"]).read_text())
-            errors=narrative_module().check_scene(scene,root)
+            errors=narrative_module().check_scene(scene,root,project)
             require(not errors,"schematic_semantics","; ".join(errors) or "Typed topology, object bindings, source and schematic scope resolve",fid)
     elif kind == "catalyst_surface":
         surface_backend().validate(fig,project,root,require,add)
@@ -199,7 +199,7 @@ def render_advanced(spec,project,root,fig,ax,bind,out,load_data):
     if kind=="schematic" or (kind=="toc" and spec["mapping"].get("scene_source_id")):
         source=next(s for s in project["sources"] if s["id"]==spec["mapping"]["scene_source_id"])
         scene=json.loads((Path(root)/source["path"]).read_text())
-        objects=narrative_module().draw_scene(scene,root,ax,bind,fid)
+        objects=narrative_module().draw_scene(scene,root,ax,bind,fid,project)
         dest=Path(out)/(fid+".narrative-map.json");dest.write_text(json.dumps({"objects":objects,"connections":scene.get("connections",[]),"geometry_basis":scene["geometry_basis"],"scope_note":scene["scope_note"]},indent=2)+"\n");return [dest]
     if kind=="series":
         draw_trace(ax,spec,project,root,load_data,bind)

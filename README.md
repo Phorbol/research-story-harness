@@ -284,6 +284,7 @@ python examples/structure-covers/run.py --out build/covers
 | 三图的数据、对象、布局和字体 | [示例说明](examples/collateral-response/README.md)、[样式配置](examples/collateral-response/style-profile.json)、[真实数据](examples/collateral-response/data/) |
 | 条件地图的刻度、图例、条件和源数组 | [运行与数据定义](skills/research-harness/assets/real-data-examples/condition-map/README.md)、[config.json](skills/research-harness/assets/real-data-examples/condition-map/config.json) |
 | 纳米颗粒/小分子的材质、灯光与封面布局 | [结构与配方](examples/structure-covers/README.md) |
+| 固定尺寸能带与结构—能量对应 | [JPCL / JCTC 可运行案例、转录数据和编辑边界](examples/source-bound-publication/README.md) |
 | 完整科研汇报 | [RFdiffusion 的 PPTX、讲稿、页面源与重建命令](examples/rfdiffusion/README.md) |
 
 [在线展厅](https://research-story-harness-gallery.inwardchart4.chatgpt.site/#science)展示实际成品和真实修改前后；[提示示例](https://research-story-harness-gallery.inwardchart4.chatgpt.site/#prompts)可直接复制。重建成功只确认运行链路，不等于新论文设计已达标。

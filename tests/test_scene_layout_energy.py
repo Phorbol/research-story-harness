@@ -14,6 +14,49 @@ def example():
         connections=[dict(id='transfer',**{'from':'A','to':'B'},meaning='data_flow',basis='conceptual',draw={'from_port':'east','to_port':'west'})])
 
 class LayoutTests(unittest.TestCase):
+    def test_shared_entity_labels_follow_project_rename_in_both_views(self):
+        import matplotlib.pyplot as plt
+        s=example();s['objects'][-1].pop('text')
+        project={'entities':[{'id':'A','label':'Initial name'}]}
+        for name in ['Initial name','Revised name']:
+            project['entities'][0]['label']=name
+            self.assertEqual(scene.check_scene(s,BASE,project),[])
+            fig,(left,right)=plt.subplots(1,2)
+            records=scene.draw_scene(s,BASE,left,lambda a,i:a.set_gid(i),'Scene',project)
+            right.text(0,0,scene.entity_label(project,'A',context='Custom panel'))
+            self.assertEqual([left.texts[0].get_text(),right.texts[0].get_text()],[name,name])
+            label=next(r for r in records if r['id']=='label')
+            self.assertEqual((label['text'],label['label_source']),(name,'entities.label'))
+            plt.close(fig)
+        self.assertNotIn('text',s['objects'][-1])
+
+    def test_entity_label_binding_errors_locate_object_and_id(self):
+        s=example();s['objects'][-1].pop('text');s['objects'][-1]['semantic_id']='typo'
+        errors=scene.check_scene(s,BASE,{'entities':[{'id':'A','label':'A'}]})
+        self.assertTrue(any("Object 'label'" in e and "'typo'" in e for e in errors))
+        for entities in [[{'id':'A','label':''}],[{'id':'A','label':'A'}]*2]:
+            with self.assertRaises(ValueError):scene.entity_label({'entities':entities},'A')
+        s['objects'][-1]['text']='Context-specific text'
+        self.assertEqual(scene.check_scene(s,BASE),[])
+        self.assertEqual(scene.object_text(s['objects'][-1]),'Context-specific text')
+
+    def test_initialized_project_helper_import_and_backend_binding(self):
+        import subprocess,sys
+        import matplotlib.pyplot as plt
+        backend=load('scientific_backends')
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/'project';rh.init_project(root)
+            result=subprocess.run([sys.executable,'-c',
+                "from narrative_scene import entity_label; print(entity_label({'entities':[{'id':'A','label':'Shared'}]},'A'))"],
+                cwd=root/'scripts',capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr);self.assertEqual(result.stdout.strip(),'Shared')
+            s=example();s['objects'][-1].pop('text');(root/'scene.json').write_text(json.dumps(s))
+            project={'sources':[{'id':'Scene','path':'scene.json'}],'entities':[{'id':'A','label':'Shared'}]}
+            spec=dict(id='F',kind='schematic',mapping={'scene_source_id':'Scene'},visual={})
+            fig,ax=plt.subplots()
+            backend.render_advanced(spec,project,root,fig,ax,lambda a,i:a.set_gid(i),root,lambda *a:[])
+            self.assertEqual(ax.texts[0].get_text(),'Shared');plt.close(fig)
+
     def test_moving_group_moves_labels_and_bound_arrow(self):
         s=example();old=layout.resolve(s);s['layout']['groups'][0]['box'][1]+=4;new=layout.resolve(s)
         for id,key in [('label','xy'),('connection-transfer','start'),('connection-transfer','end')]:

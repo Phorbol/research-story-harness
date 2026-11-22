@@ -1,0 +1,14 @@
+{
+  "jpcl": {
+    "instance_run": "passed",
+    "PNG_pixel_identical_to": "publication-r2",
+    "all_CSV_rows_preserved": "passed",
+    "178x90mm": "passed"
+  },
+  "jctc": {
+    "instance_run": "passed",
+    "PNG_pixel_identical_to": "publication-r3",
+    "all_CSV_rows_preserved": "passed",
+    "178x90mm": "passed"
+  }
+}

@@ -1,6 +1,25 @@
-# 多面板与源绑定能量差
+# 物理尺寸与源绑定出版组件
 
-`scripts/publication_components.py` 可用于 `recipe` 后端。`research.py init` 会复制它；旧项目需显式更新此依赖。组件只处理声明的内容和版式，不自动判断故事、参照是否可比或审美是否达标。
+## 样本到同一分布及统计量
+
+当图的任务是解释多次预测如何汇总时，可用 `draw_sample_summary` 向已有 schematic 场景添加同源直方柱、样本刻线、均值线与均值 ± 总体标准差标记。它来自 CGCNN-HD 局部重设计的实图与独立核查；整体布局仍未达最终美观目标，不应复制为整页模板。
+
+```python
+from publication_components import draw_sample_summary
+# add(type, semantic_id, **attributes) 沿用调用方现有的场景对象追加函数。
+# values、bin_edges 必须由调用方提供；示意值须明确标记，不能冒充实测。
+summary = draw_sample_summary(add, values, semantic_id="prediction",
+    center=91, baseline=9, value_scale=26, axis_bounds=(60, 122),
+    bin_edges=bin_edges, count_scale=2.6, mean_height=16,
+    spread_height=18, color="#8a629b", ink="#263746")
+# 用返回的 mean_x / spread_right_x 连接标签，勿再独立估算位置。
+```
+
+位置均为场景单位；这些参数仅为调用示例。函数拒绝遗漏样本的分箱，返回实际样本数和 `population_std_ddof0` 定义，不自行写预测次数、单位或“置信区间”。是否可将离散程度解释为不确定性，以及是否校准，须有独立科学依据。该局部组件不适用于代替能量路径、时间序列、联合分布或其他未表达的关系。
+
+## 分面与局部能量差
+
+`scripts/publication_components.py` 可用于 `recipe` 后端及自定义制作脚本。`research.py init` 会复制它；旧项目需显式更新此依赖。组件只处理声明的内容和版式，不自动判断故事、参照是否可比或审美是否达标。
 
 ```python
 from publication_components import panel_grid, panel_heading, energy_difference

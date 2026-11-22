@@ -11,7 +11,24 @@ def layout_module():
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
 
 
-def check_scene(scene, root):
+def entity_label(project, entity_id, *, context="Entity label"):
+    """Resolve a declared project entity label; no scientific identity inference."""
+    matches=[e for e in (project or {}).get('entities',[]) if e.get('id')==entity_id]
+    if not entity_id or len(matches)!=1:
+        raise ValueError(f"{context}: entity {entity_id!r} must resolve exactly once in entities")
+    label=matches[0].get('label')
+    if not isinstance(label,str) or not label.strip():
+        raise ValueError(f"{context}: entity {entity_id!r} needs a nonempty label")
+    return label
+
+
+def object_text(obj, project=None):
+    # Explicit scene text remains author-controlled, including empty labels.
+    if 'text' in obj:return obj['text']
+    return entity_label(project,obj.get('semantic_id'),context=f"Object {obj.get('id')!r}")
+
+
+def check_scene(scene, root, project=None):
     try:
         scene=layout_module().resolve(scene)
         geometry_errors=layout_module().geometry_errors(scene)
@@ -27,6 +44,9 @@ def check_scene(scene, root):
     for o in objects:
         if o.get('type') not in TYPES:errors.append('Unsupported primitive '+str(o.get('type')))
         if not o.get('semantic_id'):errors.append('Object '+str(o.get('id'))+' needs a semantic binding')
+        if o.get('type')=='text':
+            try:object_text(o,project)
+            except ValueError as exc:errors.append(str(exc))
         if o.get('type')=='image':
             p=(Path(root)/o['path']).resolve()
             if not p.is_relative_to(Path(root).resolve()) or not p.is_file():errors.append('Missing/escaping image asset')
@@ -40,7 +60,7 @@ def check_scene(scene, root):
     return errors
 
 
-def draw_scene(scene,root,ax,bind,fid):
+def draw_scene(scene,root,ax,bind,fid,project=None):
     import numpy as np
     from matplotlib.colors import to_rgb
     import matplotlib.image as mpimg
@@ -55,7 +75,7 @@ def draw_scene(scene,root,ax,bind,fid):
         linestyle=o.get('linestyle','-')
         if isinstance(linestyle,list):linestyle=(linestyle[0],tuple(linestyle[1]))
         if k=='text':
-            a=ax.text(*o['xy'],o['text'],ha=o.get('ha','left'),va=o.get('va','center'),rotation=o.get('rotation',0),rotation_mode=o.get('rotation_mode','default'),zorder=z)
+            a=ax.text(*o['xy'],object_text(o,project),ha=o.get('ha','left'),va=o.get('va','center'),rotation=o.get('rotation',0),rotation_mode=o.get('rotation_mode','default'),zorder=z)
             a._research_role=o.get('role','body')
             if o.get('color_role'):a._research_color=c;a._research_color_role=o['color_role']
         elif k=='rect':
@@ -118,7 +138,8 @@ def draw_scene(scene,root,ax,bind,fid):
             layer.set_clip_path(a);bind(layer,fid+':object:'+o['id']+':material')
         mapping.append({'id':o['id'],'semantic_id':o['semantic_id'],'type':k,
                         'geometry':{key:o[key] for key in ('box','xy','extent','start','end','route_points') if key in o},
-                        'connection':o.get('_connection')})
+                        'connection':o.get('_connection'),
+                        **({'text':a.get_text(),'label_source':'scene' if 'text' in o else 'entities.label'} if k=='text' else {})})
     return mapping
 
 

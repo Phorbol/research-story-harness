@@ -8,6 +8,20 @@ def module(name,path):
  s=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 c=module('components',S/'publication_components.py')
 class PublicationTests(unittest.TestCase):
+ def test_sample_summary_uses_one_sample_vector_for_all_encodings(self):
+  import numpy as np
+  marks=[]
+  def add(kind,sid,**kw): marks.append((kind,kw))
+  opts=dict(semantic_id='samples',center=10,baseline=2,value_scale=3,axis_bounds=[0,30],bin_edges=[0,2,4],count_scale=2,mean_height=4,spread_height=5,color='blue',ink='black')
+  r=c.draw_sample_summary(add,[1,2,3],**opts)
+  self.assertAlmostEqual(r['mean'],2)
+  self.assertAlmostEqual(r['spread'],np.std([1,2,3]))
+  self.assertAlmostEqual(r['mean_x'],16)
+  self.assertEqual(sum(kw['box'][3]/2 for kind,kw in marks if kind=='rect'),3)
+  arrow=[kw for kind,kw in marks if kind=='arrow'][0]
+  self.assertAlmostEqual(arrow['end'][0]-arrow['start'][0],6*np.std([1,2,3]))
+  for invalid in [[],[float('nan')],[5]]:
+   with self.assertRaises(ValueError): c.draw_sample_summary(add,invalid,**opts)
  def setUp(self):
   import matplotlib.pyplot as plt
   self.plt=plt;self.fig,self.ax=plt.subplots(figsize=(183/25.4,100/25.4))

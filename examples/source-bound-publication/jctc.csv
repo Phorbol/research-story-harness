@@ -1,0 +1,10 @@
+id,order,label,energy,type
+S1,1,*CH3OH,0,intermediate
+S2,2,TS1,0.3,transition state
+S3,3,*CH2OH+H,-0.51,intermediate
+S4,4,TS2,-0.29,transition state
+S5,5,*CHOH+2H,-1.25,intermediate
+S6,6,TS3,-0.73,transition state
+S7,7,*COH+3H,-1.22,intermediate
+S8,8,TS4,-0.51,transition state
+S9,9,*CO+4H,-2.23,intermediate

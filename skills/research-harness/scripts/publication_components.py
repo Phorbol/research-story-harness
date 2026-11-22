@@ -194,3 +194,40 @@ def energy_difference(ax,states,spec,*,energy='energy',position='step',kind='kin
     t=ax.text(*spec['label_xy'],label,ha=spec.get('ha','center'),va='center',color=color)
     t._research_role='note';t._research_color=color;tag(t,'label')
     return dict(source_states=[a,b],energies=[va,vb],difference=vb-va,semantic=semantic,artist_ids=ids)
+
+
+def draw_sample_summary(add, values, *, semantic_id, center, baseline, value_scale,
+                        axis_bounds, bin_edges, count_scale, mean_height,
+                        spread_height, color, ink, bar_gap=.35):
+    """Emit existing scene primitives; return the summary and annotation anchors.
+
+Coordinates are page units. value_scale maps value differences into page units.
+Width marker = mean ± population standard deviation (ddof=0); this definition
+must be appropriate to the caller's data and stated in its scientific context.
+The function makes neither a confidence-interval nor calibration claim.
+"""
+    import numpy as np
+    values=np.asarray(values,dtype=float)
+    edges=np.asarray(bin_edges,dtype=float)
+    if values.ndim!=1 or not values.size or not np.isfinite(values).all():
+        raise ValueError('values must be a nonempty finite one-dimensional array')
+    if edges.ndim!=1 or edges.size<2 or not np.isfinite(edges).all() or not (np.diff(edges)>0).all():
+        raise ValueError('bin_edges must be finite and strictly increasing')
+    if values.min()<edges[0] or values.max()>edges[-1]:
+        raise ValueError('bin_edges must cover all values')
+    if not np.isfinite(value_scale) or value_scale<=0 or not np.isfinite(count_scale) or count_scale<=0:
+        raise ValueError('value_scale and count_scale must be positive finite values')
+    if not np.isfinite(bar_gap) or bar_gap<0 or (np.diff(edges)*value_scale-bar_gap<0).any():
+        raise ValueError('bar_gap must be nonnegative and cannot exceed a scaled bin width')
+    mean=float(values.mean()); spread=float(values.std())
+    counts,edges=np.histogram(values,bins=edges)
+    sid=semantic_id
+    for n,a,b in zip(counts,edges[:-1],edges[1:]):
+        add('rect',sid,box=[center+a*value_scale,baseline,(b-a)*value_scale-bar_gap,n*count_scale],color=color,alpha=.55,stroke='white',lw=.3)
+    for v in values:
+        add('line',sid,points=[[center+v*value_scale,baseline-2],[center+v*value_scale,baseline-1]],color=color,lw=.7,linestyle='-')
+    add('line',sid,points=[[axis_bounds[0],baseline],[axis_bounds[1],baseline]],color=ink,lw=.6,linestyle='-')
+    mx=center+mean*value_scale
+    add('line',sid,points=[[mx,baseline],[mx,baseline+mean_height]],color=ink,lw=.85,linestyle='-')
+    add('arrow',sid,start=[mx-spread*value_scale,baseline+spread_height],end=[mx+spread*value_scale,baseline+spread_height],color=color,lw=.7,head=6,arrowstyle='<->')
+    return {'mean':mean,'spread':spread,'mean_x':mx,'spread_right_x':mx+spread*value_scale,'n':len(values),'spread_definition':'population_std_ddof0'}

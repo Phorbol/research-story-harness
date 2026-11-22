@@ -1,5 +1,41 @@
 # 项目契约与命令（v2，schema_version 仍为 1）
 
+## 初始化与常用命令
+
+使用 Python 3.9+，`<skill>` 为 research-harness 所在目录：
+
+```bash
+python3 <skill>/scripts/research.py init <project>
+python3 <skill>/scripts/research.py init <project> --delivery-target <target.json>
+# 仅教学与验收的显式合成数据
+python3 <skill>/scripts/research.py init <project> --demo
+```
+
+初始化生成本地 AGENTS.md、research.json、项目脚本、style profile 与参考说明，不覆盖现有入口；空项目不是已验收项目。Matplotlib 等依赖使用项目 requirements.txt 安装到隔离环境；结构依赖 requirements-3d.txt，不修改全局 Python。
+
+在项目目录中执行：
+
+```bash
+python3 scripts/research.py check research.json --out reports/check.json
+python3 scripts/research.py map research.json --out reports/map.md
+python3 scripts/research.py render research.json --out build
+python3 scripts/research.py revise research.json operation.json
+python3 scripts/research.py check research.json --export build
+```
+
+`check --strict` 也因 unknown 或 not_implemented 返回非零，适用于要求完整验收的交付，不赋予缺失检查任何能力。返回值与人工记录边界见下文。
+
+当前后端为 paired/table/energy/energy_network/methods/series/structure3d/catalyst_surface/toc/schematic/summary/recipe。按科学对象与表示选择，接口见下文；场景锚点、分组、对齐、保比例资产和多路径能量图见 [scene-layout-energy.md](scene-layout-energy.md)。旧四块 TOC 仅兼容，新 TOC 使用共享场景；summary 需数值来源与不确定性，schematic 不强制 dataset。catalyst_surface 不确认机理或 TS。recipe 需本地代码审阅，不把任意 Python 执行当科学验收。
+
+可选 assets/publication-style-v2.json 是文字角色起点，按用途调整；实际字体审计不证明读者归属、数学语义或无遮挡。机制图可嵌入 OVITO 渲染，真实坐标与经用户授权的 ASE 构造示意模型分别记录。结构风格按 `$ovito-structure` 的对应参考处理。
+
+### 查找已有素材
+
+- 仓库 examples/ 与 assets/real-data-examples/ 提供来源、数据和编辑入口；具体使用见 [real-data-examples.md](real-data-examples.md)。
+- assets/patterns.json 按科学任务、布局、风格检索，是综合建议而非实测最优结论。reference-library.json 是有界实图学习库，不等于逐篇科学复现。
+- assets/journal-profile.json 是媒介与政策模板，填入当时官方来源和核查日期后用于投稿判断。
+- assets/narrative-examples/index.json 提供流程、机理与结构示意模板；公共包使用泛化项目名和明确生成的定性景观，用于表达学习，不携带原用户研究结果，也不声明复现或普遍期刊规范。
+
 ## 四个关联结构
 
 `research.json` 是可编辑的源规格；CSV、结构、图像、稿件和文献仍在独立文件中。
@@ -171,3 +207,26 @@ schematic text 支持 `va: "baseline"` 和 `rotation_mode: "anchor"`；后者默
 ## 场景与多路径扩展（2026-11-06）
 
 新 toc 的 mapping.scene_source_id 走通用场景；四块旧模板单独保留兼容。场景分组、对象端口、渲染路径核查与 energy_network 的完整接口见 [scene-layout-energy.md](scene-layout-energy.md)。新版 init 会复制 scene_layout.py、energy_network.py 和兼容模块。已有项目不自动升级，先保留历史再按需迁移。
+
+### 共享实体标签（场景与自定义 recipe）
+
+场景 text 对象可省略 `text`：此时既有 `semantic_id` 必须唯一对应
+`research.json` 的 `entities[].id`，绘制文字直接读取该实体的非空 `label`。
+例如 `{"id":"state-label","type":"text","semantic_id":"StateA","xy":[20,10]}`。
+场景检查与渲染都使用同一解析器；缺失、重复实体或空标签会报告对象 ID 和实体 ID。
+导出的 narrative-map 为 text 对象记录实际 `text` 与 `label_source`。
+显式 `text`（包括空字符串）仍优先，适合注释、公式及上下文缩写；旧场景无需迁移。
+
+自定义 recipe 可复用相同接口，不必重复维护标签字典：
+
+```python
+from narrative_scene import entity_label
+label = entity_label(project, "StateA", context="F1 axis label")
+artist = ax.text(x, y, label)
+bind(artist, spec["id"] + ":entity:StateA")
+```
+
+在初始化项目的 `scripts/research.py` 入口运行时，该模块与其他后端模块一起可导入。
+独立脚本须自行将项目 `scripts/` 加入导入路径。该接口仅共享现有标签、定位引用错误；
+不推断配色、几何或科学身份，不要求任意说明文字和装饰对象都变成实体。
+显式文字与实体标签是否语义一致、绘制对象是否真实表示该实体，仍需核对来源与成图。
