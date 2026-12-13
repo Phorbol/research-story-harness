@@ -286,6 +286,7 @@ python examples/structure-covers/run.py --out build/covers
 | 纳米颗粒/小分子的材质、灯光与封面布局 | [结构与配方](examples/structure-covers/README.md) |
 | 固定尺寸能带与结构—能量对应 | [JPCL / JCTC 可运行案例、转录数据和编辑边界](examples/source-bound-publication/README.md) |
 | 源图裁切后标注仍指向同一对象 | [可编辑源像素引导示例](examples/source-guide/README.md)；[首稿迁移的结果与限制](docs/first-draft-transfer-20261213.md) |
+| 原图裁片、读图句与来源一起制作 | [制作入口与运行命令](skills/ansatz-slide/reference/production/object-led-pages.md)、[直接制页组件](skills/ansatz-slide/scripts/evidence_asset.py)、[实际采用与质量边界](docs/evidence-page-pipeline.md)；不自动判定科学含义 |
 | 完整科研汇报 | [RFdiffusion 的 PPTX、讲稿、页面源与重建命令](examples/rfdiffusion/README.md) |
 
 [在线展厅](https://research-story-harness-gallery.inwardchart4.chatgpt.site/#science)展示实际成品和真实修改前后；[提示示例](https://research-story-harness-gallery.inwardchart4.chatgpt.site/#prompts)可直接复制。重建成功只确认运行链路，不等于新论文设计已达标。
