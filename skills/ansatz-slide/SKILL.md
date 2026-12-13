@@ -19,6 +19,8 @@ description: 用户要求将论文 PDF、研究材料或已有科研故事做成
 
 `deck brief` 接收 purpose、audience、centralClaim、sections；section.sources 是页面文件名，不是论文证据。`deck outline` 的 evidence 是说明性字符串，不验证科学支持。外部源/claims 的链接和新鲜度要保存在科研项目的投影映射；上游只跟踪自己的页面、素材和意图状态。
 
+多个论文、技术案例和运行记录需要组织为一次交流时，按需读[判断导向的汇报](reference/decision-led-talk.md)：选择能回答听众疑问的证据，区分事实、价值推论和待验证迁移；不默认套用商业说服顺序。
+
 ## 执行
 
 完整复杂汇报的首稿采用同套harness的[首稿视觉决策与严格盲评](../research-harness/references/first-draft-and-blind-review.md)：先选择主次和讲述节奏；需要试页时选择论文实际存在的代表性读者任务，再扩成完整deck，不强制机制页或数据页；保留首次完整稿与自主自修。独立审阅按整套页序和实际PPTX渲染判断，不能把可读但未解决的视觉缺陷标成ready。

@@ -8,6 +8,8 @@ No deck, source paper or input mapping is modified.
 import argparse
 import copy
 import json
+import subprocess
+import unicodedata
 from pathlib import Path
 
 
@@ -53,16 +55,56 @@ def compose(mapping):
     return result, "\n".join(normal), "\n".join(audit)
 
 
+def check_visible_text(mapping, page_texts):
+    """Check declared phrases in corresponding PDF text, never in speaker notes.
+
+    Presence is not legibility, semantic fidelity or scientific acceptance.
+    Raster-only labels and equivalent paraphrases require manual review.
+    """
+    def normalized(text):
+        return ''.join(unicodedata.normalize('NFKC', text).split())
+    checks = []
+    for position, page in enumerate(mapping['pages'], 1):
+        slide = page.get('slide_number', position)
+        if isinstance(slide, bool) or not isinstance(slide, int) or slide < 1:
+            raise ValueError('slide_number must be a positive integer')
+        for block in page.get('notes_blocks', []):
+            phrase = block.get('visible_text')
+            if phrase is None:
+                continue
+            if not isinstance(phrase, str) or not phrase.strip():
+                raise ValueError('visible_text must be a nonempty string when declared')
+            present = slide <= len(page_texts) and normalized(phrase) in normalized(page_texts[slide-1])
+            checks.append({'page_id': page.get('id', str(position)), 'slide_number': slide,
+                           'expected_text': phrase, 'status': 'text_present' if present else 'needs_review'})
+    return {'scope': 'Declared phrases in extracted PDF page text only; no visual or semantic verdict.',
+            'status': 'not_assessed' if not checks else ('needs_review' if any(c['status']=='needs_review' for c in checks) else 'declared_text_present'),
+            'checks': checks}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mapping", type=Path)
     parser.add_argument("--out", type=Path, required=True, help="new output directory")
+    parser.add_argument("--rendered-pdf", type=Path, help="optional exported deck PDF; requires Poppler pdftotext")
     args = parser.parse_args()
     mapping, normal, audit = compose(json.loads(args.mapping.read_text(encoding="utf-8")))
+    visibility = None
+    if args.rendered_pdf:
+        extracted = subprocess.run(['pdftotext', '-layout', str(args.rendered_pdf), '-'],
+                                   check=True, capture_output=True, encoding='utf-8').stdout
+        pages = extracted.split('\f')
+        if pages and not pages[-1].strip():
+            pages.pop()
+        visibility = check_visible_text(mapping, pages)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "source-map.json").write_text(json.dumps(mapping, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (args.out / "speaker-notes.md").write_text(normal, encoding="utf-8")
     (args.out / "evidence-projection.md").write_text(audit, encoding="utf-8")
+    if visibility is not None:
+        (args.out / 'visible-text-review.json').write_text(json.dumps(visibility, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+        if visibility['status'] == 'needs_review':
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":

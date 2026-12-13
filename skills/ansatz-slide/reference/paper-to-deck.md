@@ -38,7 +38,7 @@
 ]}]}
 ```
 
-这是已核源的局部制作示例，不是新论文的布局或必讲主题。`spoken` 是实际口述，`source` 是制作侧定位，`visible_text` 是拟上屏短句，仍须由页面制作采用并在真实图面核对。其他计划字段保留但不混进讲稿。普通 `notes` 页可与分块页混用；同页不同时保存二者，避免旧讲稿被静默覆盖。
+这是已核源的局部制作示例，不是新论文的布局或必讲主题。`spoken` 是实际口述，`source` 是制作侧定位，`visible_text` 是拟上屏短句，仍须由页面制作采用并在真实图面核对。导出后可运行 `compose_talk.py source-map-input.json --out talk-check --rendered-pdf deck.pdf`，将显式 `visible_text` 与对应 PDF 页的可提取文字对照；默认按 pages 顺序，可用 `slide_number` 指定实际页码。只出现在备注中不会命中。缺失报告需人工核对截图文字或改写，命中也不证明可读、主次或科学正确；无声明返回 not_assessed。其他计划字段保留但不混进讲稿。普通 `notes` 页可与分块页混用；同页不同时保存二者，避免旧讲稿被静默覆盖。
 
 ```bash
 python3 <ansatz-slide>/scripts/compose_talk.py source-map-input.json --out talk-v1
