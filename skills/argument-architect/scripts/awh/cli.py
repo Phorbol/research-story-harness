@@ -21,6 +21,15 @@ def parser():
     sub = p.add_subparsers(dest='command', required=True)
     for name in ('init', 'audit', 'status', 'snapshot', 'history', 'capabilities'):
         sub.add_parser(name)
+    sub.add_parser('prepare-results').add_argument('file')
+    rehearsal = sub.add_parser('rehearse')
+    rehearsal.add_argument('file')
+    rehearsal.add_argument('section')
+    build = sub.add_parser('compose-results')
+    build.add_argument('file')
+    build.add_argument('--previous')
+    sub.add_parser('release-packet').add_argument('--order-plan')
+    sub.add_parser('record-decision').add_argument('file')
     put = sub.add_parser('put', help='Register or update an entity from a JSON file; versions are managed')
     put.add_argument('kind', choices=KINDS)
     put.add_argument('file')
@@ -70,7 +79,7 @@ def run(args):
     project = Project(args.project)
     command = args.command
     if command == 'capabilities':
-        return {'implemented': ['ordered reading previews and full-plan export', 'strict bundled JSON schemas', 'exact attributed record comparison',
+        return {'implemented': ['comparison-led draft composition', 'inherited counterevidence', 'separate snapshot decision', 'ordered reading previews and full-plan export', 'strict bundled JSON schemas', 'exact attributed record comparison',
             'raw file drift detection', 'transitive version invalidation', 'single writer lock',
             'atomic checkpoint pointer', 'candidate diff', 'issue-specific acceptance',
             'forward prose restore', 'blind review prose export', 'clean final prose export', 'accepted-patch budget', 'explicit stop', 'repeat-text stop'],
@@ -79,6 +88,21 @@ def run(args):
                 'host hooks/tool isolation', 'parallel worker scheduling', 'automatic retries',
                 'token/dollar/time budget enforcement', 'proof of reviewer independence'],
             'review_origin': 'Human or agent supplied; stored checks are attestations, not independent evidence.'}
+    if command == 'rehearse':
+        from .composition import rehearse
+        return rehearse(args.file, args.section)
+    if command == 'prepare-results':
+        from .composition import prepare
+        return prepare(args.file)
+    if command == 'compose-results':
+        from .composition import compose
+        return compose(project, args.file, args.previous)
+    if command == 'release-packet':
+        from .release import packet
+        return packet(project.load(), args.order_plan)
+    if command == 'record-decision':
+        from .release import record
+        return record(project, read_json(args.file))
     if command == 'validate':
         validate(read_json(args.file), args.schema)
         return {'valid': True, 'schema': args.schema}
@@ -156,7 +180,7 @@ def main():
     try:
         args = parser().parse_args()
         result = run(args)
-        if args.command == 'reader-path' and args.view != 'outline':
+        if args.command == 'rehearse' or (args.command == 'reader-path' and args.view != 'outline'):
             print(result)
         else:
             emit(result)

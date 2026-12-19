@@ -200,10 +200,17 @@ def report(state, root):
                       all(c['status'] == 'record_matched' for c in checks)}
     issues = [i['id'] for i in state['entities']['issue'].values()
               if i['status'] != 'resolved' and i['severity'] in ('major', 'critical')]
+    local_ready = bool(units) and all(v['ready'] for v in units.values()) and not issues and not changed
+    decision = state.get('release_review', {})
+    review = decision.get('review', {})
+    disposition = (review.get('decision', 'missing') if decision.get('revision') == state['revision']
+                   else 'stale' if decision else 'missing')
     return {'revision': state['revision'], 'changed_source_files': changed, 'stale_entities': stale,
             'claims': claims, 'units': units,
             'unresolved_serious_issues': issues,
-            'final_export_ready': bool(units) and all(v['ready'] for v in units.values()) and not issues and not changed,
+            'local_review_ready': local_ready, 'separate_reader_decision': disposition,
+            'reviewed_order_plan': review.get('order_plan'),
+            'final_export_ready': local_ready and disposition == 'approve',
             'limits': 'Fresh reviews are supplied attestations, not automatic proof of scientific validity.'}
 
 

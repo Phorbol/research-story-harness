@@ -229,6 +229,12 @@ class Project:
         required = closure(state, patch['affected_units'] + patch['issue_ids'])
         for unit in replacements:
             old = state['entities']['unit'][unit['id']]
+            for section in state.get('composition', {}).get('spec', {}).get('sections', []):
+                if unit['id'] == 'U_' + section['id']:
+                    for n, exception in enumerate(section['exceptions'], 1):
+                        eid = 'E_' + section['id'] + '_' + str(n)
+                        if exception['text'] not in unit['text'] or eid not in unit['evidence_ids']:
+                            raise ContractError('Retain registered counterevidence or use compose-results --previous with correct: ' + eid)
             if unit['version'] != old['version'] + 1:
                 raise ContractError('Replacement version mismatch: ' + unit['id'])
             # New dependencies must also be included in the read set.
@@ -371,8 +377,8 @@ class Project:
         state = self.load()
         validate_state(state, self.root)
         status = report(state, self.root)
-        if final and not status['final_export_ready']:
-            raise ContractError('Final export blocked; inspect audit for stale reviews or unresolved issues')
+        if final and (not status['final_export_ready'] or status['reviewed_order_plan'] != order_plan):
+            raise ContractError('Final export blocked; inspect local checks and separate reader decision for this order')
         output = Path(output).resolve()
         if not output.is_relative_to(self.root) or output.is_relative_to(self.meta):
             raise ContractError('Export must be inside the project and outside .academic')

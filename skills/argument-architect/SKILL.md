@@ -25,6 +25,8 @@ claim 写成可独立判断的命题，带 scope、warrant、assumptions、alter
 
 ## 写作与更新
 
+多节 Results 起草和对照返工使用[比较与反例驱动的工作稿](../manuscript-storyboard/references/compose.md)。作者可自行生成工作稿，最终导出另需该顺序、该版本的读者决定。
+
 编辑者提出候选文本；审阅者从实际正文反向提取命题，再回原始材料判断，避免只把台账与稿件互相核对。主张或证据变动时，运行 `impact` 和 `audit` 定位正文、图注和摘要；先重开科学判断，再接受文字补丁。
 
 使用附带 CLI 时主稿为 `.academic/HEAD` 指向的检查点；候选通过 `propose`、`diff`、逐问题 `accept` 或 `reject` 处理。局部风格修改仍需保留因果方向、否定、比较对象、数值归属、范围和不确定性。不能用总体评分抵消严重错误。

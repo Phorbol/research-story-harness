@@ -1,0 +1,124 @@
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills/argument-architect/scripts'))
+from awh.composition import compose
+from awh.contracts import ContractError
+from awh.release import packet, record
+from awh.runtime import Project
+
+
+class CompositionTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        (self.root/'source.txt').write_text('Results and negative control')
+        self.p = Project(self.root/'original')
+        data = dict(author='writer', paper='source.txt', citation='fixture', story='Rate or yield?',
+                    scope='Two runs', sections=[
+            dict(id='rate', title='Rate', why='The endpoints agree. ', comparison='Compare early rates.',
+                 question='What differs?', finding='Faster at first', locator='p1', body='Initial slope rises.',
+                 exceptions=[dict(text='The cold run reversed the difference.', locator='p2')]),
+            dict(id='yield', title='Yield', why='Does the gain persist? ', comparison='Hold time fixed.',
+                 question='Does it persist?', finding='No gain', locator='p3', body='Same yield.', exceptions=[])])
+        compose(self.p, self.save(data))
+
+    def save(self, value):
+        path = self.root/'input.json'
+        path.write_text(json.dumps(value))
+        return path
+
+    def test_rewrite_preserves_visible_exception_and_comparison(self):
+        q = Project(self.root/'next')
+        compose(q,self.save(dict(rate=dict(reason='shorten',body='Faster.'))),self.p.root)
+        text = (q.root/'Results.md').read_text()
+        self.assertIn('Faster.\n\nThe cold run reversed the difference.',text)
+        self.assertIn('Does the gain persist? Hold time fixed.',text)
+        self.assertIn('Initial slope rises.',(self.p.root/'Results.md').read_text())
+        self.assertFalse(q.status()['final_export_ready'])
+
+    def test_drop_rejected_and_correction_recoverable(self):
+        q = Project(self.root/'next')
+        with self.assertRaises(ContractError):
+            compose(q,self.save(dict(rate=dict(reason='shorten',exceptions=[]))),self.p.root)
+        edit=dict(before='The cold run reversed the difference.',text='The cold run was inconclusive.',
+                  locator='p2 erratum', reason='source correction')
+        compose(q,self.save(dict(rate=dict(reason='correct',correct=[edit]))),self.p.root)
+        log=json.loads((q.root/'changes.json').read_text())
+        self.assertEqual(log[0]['corrections'], [edit])
+        self.assertIn(edit['text'],(q.root/'Results.md').read_text())
+
+    def test_review_does_not_replace_science_and_expires(self):
+        packet1 = packet(self.p.load(),'Reading')
+        review=dict(snapshot=packet1['snapshot'], order_plan='Reading', reviewer='writer',
+                    role='independent_reader', decision='approve', retelling='Faster initially',
+                    transitions='Checks the endpoint', counterevidence='Cold case retained', sources='pp.1-3')
+        with self.assertRaises(ContractError):
+            record(self.p,review)
+        review['reviewer']='reader'
+        record(self.p,review)
+        self.assertFalse(self.p.status()['final_export_ready'])
+        self.assertEqual(self.p.status()['separate_reader_decision'],'approve')
+        self.p.control('stop','pause test')
+        self.assertEqual(self.p.status()['separate_reader_decision'],'stale')
+
+    def test_prior_asset_drift_stops_revision(self):
+        (self.p.root/'source.txt').write_text('replacement')
+        with self.assertRaisesRegex(ContractError, 'source changed'):
+            compose(Project(self.root/'next'), self.save({}), self.p.root)
+
+    def test_author_only_cannot_release_and_approval_is_order_specific(self):
+        # Simulate a full set of internal attestations on a disposable fixture.
+        from awh.verify import text_digest
+        entities = self.p.load()['entities']
+        self.p.put('source',dict(entities['source']['Paper'], identity_status='confirmed',
+                                  extraction_status='checked'))
+        for item in entities['evidence'].values():
+            self.p.put('evidence',item)
+        supplied = dict(reviewer='writer', rationale='Synthetic internal review for the export test',
+                        source_checks=[dict(source_id='Paper',locator='fixture',
+                                            observation='Test endpoint',interpretation='Fixture only')],
+                        checks=dict.fromkeys(('support','scope','attribution','alternatives','uncertainty'),'pass'))
+        for claim in entities['claim'].values():
+            self.p.assess(dict(supplied, claim_id=claim['id'],status='supported'))
+        self.p.put('plan',entities['plan']['Reading'])
+        for unit in entities['unit'].values():
+            self.p.review_unit(dict(supplied, unit_id=unit['id'],text_sha256=text_digest(unit['text']),
+                                    extracted_propositions=[unit['text']]))
+        self.assertTrue(self.p.status()['local_review_ready'])
+        out=self.root/'original/release.md'
+        with self.assertRaises(ContractError):
+            self.p.export(out,final=True,order_plan='Reading')
+        decision=dict(snapshot=packet(self.p.load(),'Reading')['snapshot'], order_plan='Reading',
+                      reviewer='separate fixture reader',role='independent_reader',decision='approve',
+                      retelling='Faster initially',transitions='Checks yield next',
+                      counterevidence='Cold run visible',sources='Fixture pp. 1–3')
+        record(self.p,decision)
+        with self.assertRaises(ContractError):
+            self.p.export(out,final=True)
+        self.p.export(out,final=True,order_plan='Reading')
+        self.assertIn('The cold run reversed',out.read_text())
+
+    def test_prediction_rehearsal_matches_actual_prose_and_survives_edits(self):
+        from awh.composition import rehearse
+        inputs = self.p.load()['composition']['spec']
+        first, second = inputs['sections']
+        first.update(expectations=['Faster start? ', 'Or a higher endpoint? '])
+        second.update(expectations=['Same yield? ', 'More product? '])
+        path = self.save(inputs)
+        preview = rehearse(path, 'yield')
+        self.assertEqual(preview, 'Faster at first\n\nDoes the gain persist? Same yield? More product? Hold time fixed.')
+        q = Project(self.root/'contrast')
+        compose(q,path)
+        text = (q.root/'Results.md').read_text()
+        self.assertIn(preview.split('\n\n')[1],text)
+        self.assertLess(text.index('The cold run'),text.index('Faster at first'))
+        self.assertTrue(text.strip().endswith('No gain'))
+        self.assertEqual(q.load()['entities']['evidence']['E_rate_0']['observation'],first['body'])
+        r = Project(self.root/'contrast2')
+        compose(r,self.save({'rate':{'reason':'clarify', 'body':'Steeper initially.'}}),q.root)
+        self.assertIn('Faster start? Or a higher endpoint?',(r.root/'Results.md').read_text())

@@ -64,7 +64,7 @@ accept 的 review 覆盖每个指定问题、每个候选单元与确切文本�
 
 ```bash
 python3 "$HARNESS" --project "$PROJECT" export "$PROJECT/draft-v1.md"
-python3 "$HARNESS" --project "$PROJECT" export "$PROJECT/manuscript-v2.md" --final
+python3 "$HARNESS" --project "$PROJECT" export "$PROJECT/manuscript-v2.md" --clean
 python3 "$HARNESS" --project "$PROJECT" stop --reason "需要新的实验数据"
 python3 "$HARNESS" --project "$PROJECT" resume --reason "作者已提供新数据"
 python3 "$HARNESS" --project "$PROJECT" budget --max-accepts 8 --reason "本轮最多接受八个补丁"
@@ -84,3 +84,10 @@ python3 "$HARNESS" --project "$PROJECT" restore-prose CHECKPOINT_FILENAME.json
 ## 面向读者的清洁导出
 
 `export "$PROJECT/manuscript-clean.md" --final --clean` 先通过原有最终检查，再仅导出正文与单元类型，不带版本、审阅状态和unit ID。原科学正文不变；`--clean`只改变呈现，不改变审阅、来源或未解决问题。`--clean`也可用于工作稿；`--blind`保留原义。清洁不等于身份匿名化，正文中的作者信息和实验条件仍需按任务核查。
+
+
+## 整稿决定
+
+旧项目同样适用。audit 的 local_review_ready 保留原来的内部检查结果。final_export_ready 另需当前版本有单独读者明确批准，且导出时必须采用读者见到的顺序。工作稿可直接导出，不需要伪造自审。使用 [compose-results](../../manuscript-storyboard/references/compose.md) 时，作者、反例和图件自动随工作稿登记。
+
+先完成来源、主张与正文审阅。用 release-packet --order-plan Reading 取得当前 snapshot、顺序、原文和返工。没有指定计划时省略该参数。单独的读者在读过实际稿件和反例变化后提供 JSON，照录 snapshot、order_plan，补 reviewer、role（independent_reader）、decision（approve 或 revise）及四段具体观察 retelling、transitions、counterevidence、sources。用 record-decision decision.json 登记，再按相同顺序 export 文件名 --final --clean --order-plan Reading。决定仅绑定此版本，后续写入须重审。读者不能与该稿作者或已有科学自审人同名。身份为声明值，程序无法认证会话独立性，不能代替实际分工。未获得决定时保留工作稿。
