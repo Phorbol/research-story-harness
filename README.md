@@ -6,7 +6,7 @@
 
 **Intent → Argument → Visual narrative → Figures · Manuscript · Slides**
 
-12 个协作 skills · 可运行绘图后端 · 真实数据范例 · 可追溯来源 · 实际尺寸审阅
+13 个协作 skills · 可运行绘图后端 · 真实数据范例 · 可追溯来源 · 实际尺寸审阅
 
 [![License: Apache-2.0](https://img.shields.io/badge/Code%20%26%20docs-Apache--2.0-blue)](LICENSE)
 [第三方代码与素材许可](THIRD_PARTY_NOTICES.md)
@@ -19,7 +19,7 @@
 
 科研绘图的起点往往不是“画一张什么图”，而是一个尚未讲清的研究判断。这个项目把材料、作者意图、主张、证据和科学对象连接起来，再为 TOC、论文图、正文与汇报分别组织表达。你可以从一篇论文、一个数据集或一段零散想法开始，借助 agent 梳理论证，再用本地工具制作和修改成品。
 
-**代码与文档采用 [Apache-2.0](LICENSE)。** 仓库包含 12 个 skills、绘图与汇报工具、模板和可运行示例。第三方代码、论文图像和数据按[各自许可](THIRD_PARTY_NOTICES.md)使用；其中反应能量示例的论文来源素材限非商业使用。
+**代码与文档采用 [Apache-2.0](LICENSE)。** 仓库包含 13 个 skills、绘图与汇报工具、模板和可运行示例。第三方代码、论文图像和数据按[各自许可](THIRD_PARTY_NOTICES.md)使用；其中反应能量示例的论文来源素材限非商业使用。
 
 ## 成图展厅
 
@@ -307,7 +307,13 @@ python scripts/research.py render research.json --out build
 
 完成时至少应拿到：**实际尺寸成图、可编辑源和重建命令、源数据与图注、首稿及返工记录、明确的剩余问题**。SVG 里嵌入的位图不等于逐对象可编辑；图看得懂、没有碰撞或检查通过，也不自动等于发表级质量。
 
-## 12 个协作 skills
+## 从论文材料到可试读的 Results
+
+给已有正文、图注或零散结果即可。例如「读者懂本领域基础，但没参与项目。请找出他们第一次需要跳到后文才能看懂的地方，解释该移动哪段证据，给我改好的图题、衔接和正文，保留反例。」
+
+[用公开论文复算并比较两种阅读顺序](examples/manuscript-storyboard/README.md) · [试读与按计划导出](skills/manuscript-storyboard/references/runtime.md)
+
+## 13 个协作 skills
 
 | Skill | 职责 |
 |---|---|
@@ -315,6 +321,7 @@ python scripts/research.py render research.json --out build
 | [paper-dissector](skills/paper-dissector/SKILL.md) | 拆解论文的论证和图表任务 |
 | [argument-architect](skills/argument-architect/SKILL.md) | 建立可追溯主张、贡献与故事候选 |
 | [context-pack-builder](skills/context-pack-builder/SKILL.md) | 组织期刊、领域和研究设计上下文 |
+| [manuscript-storyboard](skills/manuscript-storyboard/SKILL.md) | 组织主图、公式与 Results 的阅读顺序，试读、删图并定位前提缺口 |
 | [academic-writing](skills/academic-writing/SKILL.md) | 科研写作入口与协作 |
 | [manuscript-editor](skills/manuscript-editor/SKILL.md) | 起草、重构与候选修订 |
 | [manuscript-auditor](skills/manuscript-auditor/SKILL.md) | 核对支持关系与修订引入的问题 |
@@ -341,4 +348,4 @@ python scripts/research.py render research.json --out build
 
 ---
 
-**English summary.** Research Story Harness connects research intent, evidence, argument and scientific objects to editable figures, manuscripts and presentations. It packages twelve cooperating skills, executable rendering tools, reusable components and source-backed examples. Figure design starts from the reader's task; a talk reorganizes the same evidence for an audience rather than copying paper order. Use the examples to inspect the output, run the code, and adapt the editable sources to your own materials. Original code and documentation are licensed under Apache-2.0. Third-party code, paper figures and data retain their own licenses; the optional reaction-energy paper assets are CC BY-NC 3.0.
+**English summary.** Research Story Harness connects research intent, evidence, argument and scientific objects to editable figures, manuscripts and presentations. It packages thirteen cooperating skills, executable rendering tools, reusable components and source-backed examples. Figure design starts from the reader's task; a talk reorganizes the same evidence for an audience rather than copying paper order. Use the examples to inspect the output, run the code, and adapt the editable sources to your own materials. Original code and documentation are licensed under Apache-2.0. Third-party code, paper figures and data retain their own licenses; the optional reaction-energy paper assets are CC BY-NC 3.0.

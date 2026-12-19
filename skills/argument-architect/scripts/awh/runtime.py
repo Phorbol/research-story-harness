@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .contracts import ContractError, KINDS, canonical, read_json, validate
+from .reading import bound_units, sequence
 from .verify import (assertion_checks, changed_files, closure, dependencies, digest_bytes, impact, index,
                      local_artifact, report, stale_bindings, text_digest, validate_state)
 
@@ -364,7 +365,7 @@ class Project:
         validate_state(state, self.root)
         return {**report(state, self.root), 'budget': state['budget']}
 
-    def export(self, output, final=False, blind=False, clean=False):
+    def export(self, output, final=False, blind=False, clean=False, order_plan=None):
         if final and blind:
             raise ContractError("Blind review export and final publication export are separate modes")
         state = self.load()
@@ -380,8 +381,19 @@ class Project:
         clean_prose = blind or clean
         lines = [] if clean_prose else ['# Manuscript', '', 'Revision: ' + str(state['revision']), '',
                  'Review state: ' + ('supplied reviews current' if final else 'WORKING DRAFT'), '']
-        for key, unit in state['entities']['unit'].items():
-            lines += ['## ' + unit['kind'] + ('' if clean_prose else ' — ' + key), '', unit['text'], '']
+        units = state['entities']['unit']
+        if order_plan is not None:
+            _, rows = sequence(state, order_plan)
+            ordered = bound_units(state, order_plan, rows)
+            if set(ordered) != set(units):
+                raise ContractError('Order plan must cover every unit. Use reader-path for excerpts.')
+            units = ordered
+        previous = None
+        for key, unit in units.items():
+            if not (order_plan and clean_prose and unit['kind'] == previous):
+                lines += ['## ' + unit['kind'] + ('' if clean_prose else ' — ' + key), '']
+            previous = unit['kind']
+            lines += [unit['text'], '']
             if not final and not clean_prose:
                 lines += ['<!-- claims: ' + ', '.join(unit['claim_ids']) + '; status: ' +
                           status['units'][key]['status'] + ' -->', '']

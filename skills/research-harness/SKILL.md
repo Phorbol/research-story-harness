@@ -11,6 +11,8 @@ description: 为科研论文写作与绘图建立或维护可执行本地项目�
 
 ## 从当前问题进入
 
+- **主图和 Results 接不上**时，使用 [论文叙事与初读](../manuscript-storyboard/SKILL.md)。沿用已选故事的 panel ID 和原始证据，按读者第一次需要它们的位置安排图、公式和正文。
+
 - **主线尚不清楚**：读[材料归纳与故事共构](references/story-discovery.md)，从现象、对照与困惑提出有依据的候选，不要求用户预先给图型。沿用 `story.json` 保存观察、候选与未决选择；脚本核查交接，宿主负责理解。
 - **制作复杂新图**：沿上述视觉决策路径按需读取方法；[制作循环](references/visual-production-cycle.md)处理局部绘制与整合，[关系与编辑能力](references/relations-and-editability.md)处理共同输出、竞争分支、循环和最终载体编辑要求。
 - **同一故事用于正文、论文图与汇报**：读[跨媒介叙事](references/cross-representation.md)，共享主张与证据，按媒介重新组织。直接给论文要求本地 PPTX 时走 `$ansatz-slide` 的[论文入口](../ansatz-slide/reference/paper-to-deck.md)，无需先建项目或索要逐页提纲。

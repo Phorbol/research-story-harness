@@ -1,0 +1,4 @@
+interface:
+  display_name: "科研论文叙事与初读"
+  short_description: "根据读者已知条件组织结果、主图和段落，检验过渡与科学判断的边界"
+  default_prompt: "请用 $manuscript-storyboard 从首次阅读者的角度重排这份论文的结果与主图，指出最早的理解断点并给出修改后的正文。"

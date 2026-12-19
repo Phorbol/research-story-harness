@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .contracts import ContractError, KINDS, read_json, validate
 from .runtime import Project
+from .reading import read_path
 from .verify import closure, compare_record, impact, index, text_digest
 
 
@@ -37,6 +38,13 @@ def parser():
     reject.add_argument('--reason', required=True)
     export = sub.add_parser('export')
     export.add_argument('output')
+    export.add_argument('--order-plan', help='Use a plan covering every manuscript unit exactly once')
+    reader = sub.add_parser('reader-path', help='Inspect an ordered plan or read only the selected manuscript text')
+    reader.add_argument('plan_id')
+    reader.add_argument('--view', choices=('outline', 'titles', 'prose'), default='outline')
+    cut = reader.add_mutually_exclusive_group()
+    cut.add_argument('--through', help='Stop after this unit')
+    cut.add_argument('--omit', help='Rehearse the sequence without this unit')
     export.add_argument('--clean', action='store_true', help='Scientific prose only; may combine with --final without changing approval checks')
     export_mode = export.add_mutually_exclusive_group()
     export_mode.add_argument('--final', action='store_true')
@@ -62,7 +70,7 @@ def run(args):
     project = Project(args.project)
     command = args.command
     if command == 'capabilities':
-        return {'implemented': ['strict bundled JSON schemas', 'exact attributed record comparison',
+        return {'implemented': ['ordered reading previews and full-plan export', 'strict bundled JSON schemas', 'exact attributed record comparison',
             'raw file drift detection', 'transitive version invalidation', 'single writer lock',
             'atomic checkpoint pointer', 'candidate diff', 'issue-specific acceptance',
             'forward prose restore', 'blind review prose export', 'clean final prose export', 'accepted-patch budget', 'explicit stop', 'repeat-text stop'],
@@ -93,12 +101,14 @@ def run(args):
     if command == 'reject':
         return project.reject(args.patch_id, args.reason)
     if command == 'export':
-        return project.export(args.output, args.final, blind=args.blind, clean=args.clean)
+        return project.export(args.output, args.final, blind=args.blind, clean=args.clean, order_plan=args.order_plan)
     if command in ('stop', 'resume', 'budget'):
         return project.control(command, args.reason, getattr(args, 'max_accepts', None))
     if command == 'restore-prose':
         return project.restore(args.checkpoint)
     state = project.load()
+    if command == 'reader-path':
+        return read_path(state, project.root, args.plan_id, args.view, args.through, args.omit)
     if command == 'snapshot':
         return state
     if command == 'history':
@@ -144,7 +154,12 @@ def run(args):
 
 def main():
     try:
-        emit(run(parser().parse_args()))
+        args = parser().parse_args()
+        result = run(args)
+        if args.command == 'reader-path' and args.view != 'outline':
+            print(result)
+        else:
+            emit(result)
         return 0
     except (ContractError, OSError, ValueError, KeyError, TypeError) as error:
         print(json.dumps({'error': str(error)}, ensure_ascii=False), file=sys.stderr)
