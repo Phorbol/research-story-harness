@@ -36,6 +36,8 @@ def arrange(spec):
     """Walk back from the paper's final question. Keep a shared comparison only once."""
     rows = spec['sections']
     if 'destination' not in spec:
+        if any('open_question' in row for row in rows):
+            raise ContractError('Use a whole-paper draft to carry an open question')
         if any('requires' in row for row in rows):
             raise ContractError('Set destination to order the comparisons')
         return rows
@@ -67,32 +69,56 @@ def arrange(spec):
     return ordered
 
 
-def rehearse_route(source, omit=None):
+def closing(row):
+    """Keep the boundary attached to the interpretation, never as a new observation."""
+    require_text(row, 'finding')
+    if 'open_question' in row:
+        require_text(row, 'open_question')
+    return row['finding'] + row.get('open_question', '')
+
+
+def rehearse_route(source, omit=None, through=None):
     """Read the short manuscript before expanding it. Omission never mutates a draft."""
     spec = read_json(source)
     rows = arrange(spec)
-    if 'destination' not in spec or (omit is not None and omit not in {r['id'] for r in rows}):
+    ids = {r['id'] for r in rows}
+    if ('destination' not in spec or any(x is not None and x not in ids for x in (omit, through))
+            or (omit is not None and through == omit)):
         raise ContractError('A destination and valid section selection are required')
     passages = []
     for row in rows:
         if row['id'] == omit:
             continue
         require_text(row, 'why', 'comparison', 'finding')
-        passages.extend([opening(row), *(e['text'] for e in row['exceptions']), row['finding']])
+        passages.extend([opening(row), *(e['text'] for e in row['exceptions']), closing(row)])
+        if row['id'] == through:
+            break
     return '\n\n'.join(passages)
 
 
-def rehearse(source, key):
+def rehearse(source, key, premises=False):
     """Stop at the live comparison. Hide the title, result, figure and later text."""
     prior = []
     spec = read_json(source)
-    for row in arrange(spec):
+    rows = arrange(spec)
+    if premises:
+        # A parallel question may depend on an earlier result, not its predecessor.
+        # Allow an empty motivation on the first pass, before the author chooses one.
+        by_id = {r['id']: r for r in rows}
+        target = by_id.get(key)
+        if not target or not target.get('requires'):
+            raise ContractError('Choose a section with direct comparisons')
+        for parent in target['requires']:
+            r = by_id[parent]
+            prior.extend([*(e['text'] for e in r['exceptions']), closing(r)])
+        require_text(target, 'comparison')
+        return '\n\n'.join(prior + [opening(dict(target, why=target.get('why', '')))])
+    for row in rows:
         if row['id'] == key:
             require_text(row, 'why', 'comparison')
             return '\n\n'.join(prior + [opening(row)])
         if 'destination' in spec or expectations(row):
-            require_text(row, 'finding')
-            prior = [row['finding']]
+            prior = [closing(row)]
         else:
             prior = [row['body'], *(e['text'] for e in row['exceptions'])]
     raise ContractError('Unknown section: ' + key)
@@ -133,7 +159,7 @@ def revise(parent, edits):
         if key not in rows or not patch:
             raise ContractError('Unknown or empty section edit: ' + key)
         extra = set(patch) - {'title','why','body','caption','image','question','comparison',
-                              'finding','locator','expectations','append_exceptions','correct','reason'}
+                              'finding','locator','expectations','open_question','append_exceptions','correct','reason'}
         if extra:
             raise ContractError('Not a draft slot: ' + ', '.join(sorted(extra)))
         require_text(patch, 'reason')
@@ -179,6 +205,10 @@ def compose(project, source, previous=None):
     for row in sections:
         require_text(row, 'title','why','body','comparison','question','finding','locator')
         expectations(row)
+        if 'open_question' in row:
+            if 'destination' not in spec:
+                raise ContractError('Use a whole-paper draft to carry an open question')
+            require_text(row, 'open_question')
         if row.get('image'):
             require_text(row, 'caption')
             row['image'] = str((source.parent / row['image']).resolve())
@@ -230,26 +260,28 @@ def compose(project, source, previous=None):
         if row.get('image'):
             parts += [f'![图 {i}]({path})', row['caption']]
         if explicit_end:
-            parts.append(row['finding'])
+            parts.append(closing(row))
         # Bring the actual observations and their counterexamples into the later
         # claim's review context, even across intervening comparisons.
         observations[k] = evidence.copy()
         for parent_id in row.get('requires', []):
             evidence.extend(observations[parent_id])
         evidence = list(dict.fromkeys(evidence))
-        project.put('claim', dict(id=cid, statement=row['finding'], evidence_ids=evidence,
+        project.put('claim', dict(id=cid, statement=closing(row), evidence_ids=evidence,
             scope=dict(systems=[k], conditions=[row['comparison']], population=spec['scope']),
             warrant=''.join(predictions) or row['comparison'], assumptions=[], alternatives=predictions + [x['text'] for x in row['exceptions']],
             assertions=[], importance='key'))
         claims.append(cid)
         links = dict(claim_ids=[cid], evidence_ids=evidence)
-        paragraphs.append(dict(unit_id=uid, reader_question=row['question'], next_understanding=row['finding'],
+        paragraphs.append(dict(unit_id=uid, reader_question=row['question'], next_understanding=closing(row),
             reading=dict(title=row['title'], needs=row.get('needs',[]), adds=row.get('adds',[]),
                          bridge=parts[1], panel_ids=row.get('panel_ids',[])), **links))
         units.append(dict(id=uid, text='\n\n'.join(parts), kind='results',
                           citation_ids=ids, plan_ids=['Reading'], assertions=[], **links))
+    gaps = list(dict.fromkeys(spec.get('gaps', []) + [
+        r['open_question'] for r in sections if 'open_question' in r]))
     project.put('plan', dict(id='Reading', claim_ids=claims, source_ids=['Paper'], context_ids=[],
-        stories=[dict(story=spec['story'], claim_ids=claims, supported_boundary=spec['scope'], gaps=spec.get('gaps',[]))],
+        stories=[dict(story=spec['story'], claim_ids=claims, supported_boundary=spec['scope'], gaps=gaps)],
         selected_story=0, paragraphs=paragraphs, assumed=spec.get('assumed',[])))
     for unit in units:
         project.put('unit',unit)

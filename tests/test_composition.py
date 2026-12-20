@@ -157,3 +157,35 @@ class CompositionTest(unittest.TestCase):
         rows[2]['requires'] = ['D']
         with self.assertRaisesRegex(ContractError,'cyclic'):
             arrange(spec)
+
+    def test_pause_and_draft_an_independent_comparison_before_the_join(self):
+        from awh.composition import rehearse_route, rehearse
+        data = self.p.load()['composition']['spec']
+        early, end = data['sections']
+        gap = ' We cannot distinguish transport from conversion.'
+        early['open_question'] = gap
+        side = dict(end, id='mix', requires=['rate'], finding='Stirring had no effect.',
+                    why='Transport? ', comparison='Vary stirring.', exceptions=[])
+        end.update(requires=['rate'], why='')  # motivation not written yet
+        join = dict(end, id='join', requires=['mix','yield'], why='Which gains survive? ')
+        data.update(destination='join', sections=[early,side,end,join], gaps=[gap])
+        src = self.save(data)
+        prefix = rehearse_route(src, through='mix')
+        self.assertIn(side['finding'],prefix)
+        self.assertNotIn(end['comparison'],prefix)
+        isolated = rehearse(src,'yield',premises=True)
+        self.assertIn(gap,isolated)
+        self.assertIn('cold run',isolated)
+        self.assertNotIn('Stirring',isolated)
+        self.assertTrue(isolated.endswith(end['comparison']))
+        self.assertNotIn(end['finding'],isolated)
+        end['why'] = 'Is the gain temporary? '
+        q = Project(self.root/'branched')
+        compose(q,self.save(data))
+        r = Project(self.root/'shorter')
+        compose(r,self.save({'rate':dict(reason='shorten',finding='Early gain.')}),q.root)
+        records = r.load()['entities']
+        self.assertIn('Early gain.'+gap,(r.root/'Results.md').read_text())
+        self.assertEqual(records['plan']['Reading']['stories'][0]['gaps'],[gap])
+        self.assertNotIn('E_mix_0', records['claim']['C_yield']['evidence_ids'])
+        self.assertNotIn(gap, records['evidence']['E_rate_0']['observation'])

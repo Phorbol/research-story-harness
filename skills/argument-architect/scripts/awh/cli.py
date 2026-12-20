@@ -25,9 +25,11 @@ def parser():
     route = sub.add_parser('rehearse-route')
     route.add_argument('file')
     route.add_argument('--omit')
+    route.add_argument('--through', help='Stop after this result, without revealing the next question')
     rehearsal = sub.add_parser('rehearse')
     rehearsal.add_argument('file')
     rehearsal.add_argument('section')
+    rehearsal.add_argument('--premises', action='store_true', help='Draft from direct findings and limits only')
     build = sub.add_parser('compose-results')
     build.add_argument('file')
     build.add_argument('--previous')
@@ -93,10 +95,10 @@ def run(args):
             'review_origin': 'Human or agent supplied; stored checks are attestations, not independent evidence.'}
     if command == 'rehearse-route':
         from .composition import rehearse_route
-        return rehearse_route(args.file, args.omit)
+        return rehearse_route(args.file, args.omit, args.through)
     if command == 'rehearse':
         from .composition import rehearse
-        return rehearse(args.file, args.section)
+        return rehearse(args.file, args.section, args.premises)
     if command == 'prepare-results':
         from .composition import prepare
         return prepare(args.file)

@@ -313,7 +313,7 @@ python scripts/research.py render research.json --out build
 
 机制论文可以从一个分歧开始。把同一现象的两种解释分别放到同一个对照里，写到读者能说出哪种观测会改变判断就停笔。用 `rehearse` 试读这段开头，再把观测、反例和图放到判断之前。正文和试读共用这些句子。描述性结果可以直接写，不必凑两种解释。
 
-[倒推全文顺序与试删](skills/manuscript-storyboard/references/whole-paper.md) · [从证据起草和局部返工](skills/manuscript-storyboard/references/compose.md) · [工作稿与最终导出的区别](skills/argument-architect/references/runtime.md)
+[倒推全文顺序、试删与处理未解问题](skills/manuscript-storyboard/references/whole-paper.md) · [从证据起草和局部返工](skills/manuscript-storyboard/references/compose.md) · [工作稿与最终导出的区别](skills/argument-architect/references/runtime.md)
 
 [用公开论文复算并比较两种阅读顺序](examples/manuscript-storyboard/README.md) · [试读与按计划导出](skills/manuscript-storyboard/references/runtime.md)
 
