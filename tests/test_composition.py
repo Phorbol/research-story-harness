@@ -122,3 +122,38 @@ class CompositionTest(unittest.TestCase):
         r = Project(self.root/'contrast2')
         compose(r,self.save({'rate':{'reason':'clarify', 'body':'Steeper initially.'}}),q.root)
         self.assertIn('Faster start? Or a higher endpoint?',(r.root/'Results.md').read_text())
+
+    def test_route_moves_prose_and_carries_controls_into_the_supported_claim(self):
+        from awh.composition import rehearse_route, rehearse, prepare
+        data = self.p.load()['composition']['spec']
+        start, end = data['sections']
+        end['requires'] = ['rate']
+        data.update(destination='yield', sections=[end,start])
+        source = self.save(data)
+        self.assertEqual([row['id'] for row in prepare(source)['sections']],['rate','yield'])
+        self.assertTrue(rehearse(source,'yield').startswith('Faster at first'))
+        self.assertNotIn('Faster at first', rehearse_route(source,'rate'))
+        self.assertIn('The cold run reversed', rehearse_route(source))
+        project = Project(self.root/'ordered')
+        compose(project,source)
+        text = (project.root/'Results.md').read_text()
+        self.assertLess(text.index('The cold run'),text.index('Faster at first'))
+        self.assertLess(text.index('Faster at first'),text.index('## Yield'))
+        self.assertTrue(text.strip().endswith('No gain'))
+        self.assertIn('E_rate_1',project.load()['entities']['claim']['C_yield']['evidence_ids'])
+        updated = Project(self.root/'amended')
+        compose(updated,self.save({'rate':dict(reason='clarify',body='Updated.')}),project.root)
+        self.assertIn('Updated.',(updated.root/'Results.md').read_text())
+
+    def test_shared_inputs_are_not_repeated_or_silently_dropped(self):
+        from awh.composition import arrange
+        rows = [dict(id='D',requires=['B','C']),dict(id='C',requires=['A']),
+                dict(id='A'),dict(id='B',requires=['A'])]
+        spec = dict(sections=rows, destination='D')
+        self.assertEqual([r['id'] for r in arrange(spec)],list('ABCD'))
+        rows[0]['requires'] = ['B']
+        with self.assertRaisesRegex(ContractError,'Unplaced'):
+            arrange(spec)
+        rows[2]['requires'] = ['D']
+        with self.assertRaisesRegex(ContractError,'cyclic'):
+            arrange(spec)

@@ -32,14 +32,65 @@ def opening(row):
     return row['why'] + ''.join(expectations(row)) + row['comparison']
 
 
+def arrange(spec):
+    """Walk back from the paper's final question. Keep a shared comparison only once."""
+    rows = spec['sections']
+    if 'destination' not in spec:
+        if any('requires' in row for row in rows):
+            raise ContractError('Set destination to order the comparisons')
+        return rows
+    by_id = {row['id']: row for row in rows}
+    if len(by_id) != len(rows):
+        raise ContractError('Duplicate section')
+    ordered, active, seen = [], set(), set()
+
+    def include(key):
+        if key not in by_id or key in active:
+            raise ContractError('Missing or cyclic comparison: ' + str(key))
+        if key in seen:
+            return
+        active.add(key)
+        parents = by_id[key].get('requires', [])
+        if not isinstance(parents, list) or any(not isinstance(p, str) for p in parents):
+            raise ContractError('Expected a list of section IDs for ' + key)
+        for parent in parents:
+            include(parent)
+        active.remove(key)
+        seen.add(key)
+        ordered.append(by_id[key])
+
+    include(spec['destination'])
+    unused = set(by_id) - seen
+    if unused:
+        raise ContractError('Unplaced sections (keep contrary evidence with its claim): ' +
+                            ', '.join(sorted(unused)))
+    return ordered
+
+
+def rehearse_route(source, omit=None):
+    """Read the short manuscript before expanding it. Omission never mutates a draft."""
+    spec = read_json(source)
+    rows = arrange(spec)
+    if 'destination' not in spec or (omit is not None and omit not in {r['id'] for r in rows}):
+        raise ContractError('A destination and valid section selection are required')
+    passages = []
+    for row in rows:
+        if row['id'] == omit:
+            continue
+        require_text(row, 'why', 'comparison', 'finding')
+        passages.extend([opening(row), *(e['text'] for e in row['exceptions']), row['finding']])
+    return '\n\n'.join(passages)
+
+
 def rehearse(source, key):
     """Stop at the live comparison. Hide the title, result, figure and later text."""
     prior = []
-    for row in read_json(source)['sections']:
+    spec = read_json(source)
+    for row in arrange(spec):
         if row['id'] == key:
             require_text(row, 'why', 'comparison')
             return '\n\n'.join(prior + [opening(row)])
-        if expectations(row):
+        if 'destination' in spec or expectations(row):
             require_text(row, 'finding')
             prior = [row['finding']]
         else:
@@ -68,6 +119,7 @@ def prepare(source):
             section.setdefault(field, '')
     if not seen:
         raise ContractError('No sections')
+    spec['sections'] = arrange(spec)
     spec['paper'] = str((Path(source).resolve().parent / spec['paper']).resolve())
     return spec
 
@@ -149,6 +201,7 @@ def compose(project, source, previous=None):
 
     spec['paper'] = bind(spec['paper'], 'Paper', 'source' + Path(spec['paper']).suffix, spec['citation'])
     paragraphs, units, claims = [], [], []
+    observations = {}
     for i,row in enumerate(sections, 1):
         k = row['id']
         cid, uid = 'C_' + k, 'U_' + k
@@ -165,7 +218,8 @@ def compose(project, source, previous=None):
             ids.append('Fig_' + k)
         evidence = []
         # In a contrast the observation is evidence, the finding is its interpretation.
-        observation = row['body'] if predictions else row['finding']
+        explicit_end = 'destination' in spec or bool(predictions)
+        observation = row['body'] if explicit_end else row['finding']
         for j,item in enumerate([dict(text=observation, locator=row['locator'])] + row['exceptions']):
             eid = f'E_{k}_{j}'
             project.put('evidence', dict(id=eid, source_ids=ids if not j else ['Paper'],
@@ -175,8 +229,14 @@ def compose(project, source, previous=None):
                 parts.append(item['text'])
         if row.get('image'):
             parts += [f'![图 {i}]({path})', row['caption']]
-        if predictions:
+        if explicit_end:
             parts.append(row['finding'])
+        # Bring the actual observations and their counterexamples into the later
+        # claim's review context, even across intervening comparisons.
+        observations[k] = evidence.copy()
+        for parent_id in row.get('requires', []):
+            evidence.extend(observations[parent_id])
+        evidence = list(dict.fromkeys(evidence))
         project.put('claim', dict(id=cid, statement=row['finding'], evidence_ids=evidence,
             scope=dict(systems=[k], conditions=[row['comparison']], population=spec['scope']),
             warrant=''.join(predictions) or row['comparison'], assumptions=[], alternatives=predictions + [x['text'] for x in row['exceptions']],

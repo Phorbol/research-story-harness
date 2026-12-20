@@ -22,6 +22,9 @@ def parser():
     for name in ('init', 'audit', 'status', 'snapshot', 'history', 'capabilities'):
         sub.add_parser(name)
     sub.add_parser('prepare-results').add_argument('file')
+    route = sub.add_parser('rehearse-route')
+    route.add_argument('file')
+    route.add_argument('--omit')
     rehearsal = sub.add_parser('rehearse')
     rehearsal.add_argument('file')
     rehearsal.add_argument('section')
@@ -79,7 +82,7 @@ def run(args):
     project = Project(args.project)
     command = args.command
     if command == 'capabilities':
-        return {'implemented': ['comparison-led draft composition', 'inherited counterevidence', 'separate snapshot decision', 'ordered reading previews and full-plan export', 'strict bundled JSON schemas', 'exact attributed record comparison',
+        return {'implemented': ['evidence-ordered manuscript rehearsal', 'comparison-led draft composition', 'inherited counterevidence', 'separate snapshot decision', 'ordered reading previews and full-plan export', 'strict bundled JSON schemas', 'exact attributed record comparison',
             'raw file drift detection', 'transitive version invalidation', 'single writer lock',
             'atomic checkpoint pointer', 'candidate diff', 'issue-specific acceptance',
             'forward prose restore', 'blind review prose export', 'clean final prose export', 'accepted-patch budget', 'explicit stop', 'repeat-text stop'],
@@ -88,6 +91,9 @@ def run(args):
                 'host hooks/tool isolation', 'parallel worker scheduling', 'automatic retries',
                 'token/dollar/time budget enforcement', 'proof of reviewer independence'],
             'review_origin': 'Human or agent supplied; stored checks are attestations, not independent evidence.'}
+    if command == 'rehearse-route':
+        from .composition import rehearse_route
+        return rehearse_route(args.file, args.omit)
     if command == 'rehearse':
         from .composition import rehearse
         return rehearse(args.file, args.section)
@@ -180,7 +186,7 @@ def main():
     try:
         args = parser().parse_args()
         result = run(args)
-        if args.command == 'rehearse' or (args.command == 'reader-path' and args.view != 'outline'):
+        if args.command in ('rehearse', 'rehearse-route') or (args.command == 'reader-path' and args.view != 'outline'):
             print(result)
         else:
             emit(result)
