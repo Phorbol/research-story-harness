@@ -189,3 +189,38 @@ class CompositionTest(unittest.TestCase):
         self.assertEqual(records['plan']['Reading']['stories'][0]['gaps'],[gap])
         self.assertNotIn('E_mix_0', records['claim']['C_yield']['evidence_ids'])
         self.assertNotIn(gap, records['evidence']['E_rate_0']['observation'])
+
+    def test_spine_and_paired_prose_survive_expansion_and_revision(self):
+        from awh.composition import rehearse_route
+        data = self.p.load()['composition']['spec']
+        first, last = data['sections']
+        data.update(destination='yield')
+        last.update(requires=['rate'], body='', open_question=' Mechanism unknown.',
+                    series={'initial': {'B':'B accelerated.', 'A':'A accelerated.'},
+                            'final': {'A':' A plateaued.', 'C':'C plateaued.'}})
+        src = self.save(data)
+        spine, aligned = rehearse_route(src,spine=True).split('---')
+        self.assertIn('The endpoints agree.',spine)
+        self.assertNotIn('Does the gain persist?',spine)
+        self.assertIn('cold run',spine)
+        self.assertIn('Mechanism unknown.',spine)
+        self.assertIn('B 缺 final',aligned)
+        self.assertIn('C 缺 initial',aligned)
+        self.assertNotIn('A 缺',aligned)
+        q = Project(self.root/'paired')
+        compose(q,src)
+        r = Project(self.root/'paired2')
+        compose(r,self.save({'yield':dict(reason='add context',body='Two series.')}),q.root)
+        para = '\n\n'.join(['A accelerated. A plateaued.', 'B accelerated.', 'C plateaued.'])
+        for text in (rehearse_route(self.save(data)), (q.root/'Results.md').read_text(),
+                     (r.root/'Results.md').read_text(),
+                     r.load()['entities']['evidence']['E_yield_0']['observation']):
+            self.assertIn(para,text)
+            self.assertNotIn('B 缺',text)
+        patch = dict(reason='correct B', series={'initial': {'B':'B slowed.'}})
+        z = Project(self.root/'corrected')
+        compose(z,self.save({'yield':patch}),r.root)
+        self.assertIn(para.replace('B accelerated.', 'B slowed.'), (z.root/'Results.md').read_text())
+        last['series']['initial']['A'] = ''
+        with self.assertRaises(ContractError):
+            rehearse_route(self.save(data))

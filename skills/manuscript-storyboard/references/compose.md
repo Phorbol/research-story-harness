@@ -31,7 +31,7 @@ python3 "$H" --project v1 reader-path Reading --view prose
 python3 "$H" --project v2 compose-results edits.json --previous v1
 ```
 
-在填 body 之前，按顺序只读上一节 finding、exceptions 和下一节 comparison。设想前一节结果完全相同但下一项实验相反，哪种解释还能成立？把未决的那一点写成下一节的 why。不要在前一节末尾替后文预判方向。读者想看的直接对照缺失时，先按[整篇短稿](whole-paper.md)截断前文，再只用直接前提试写。首节 why 交代起点。why 与 comparison 连起来构成实际首段，保留合适标点。title 为不带编号前缀的成句图文标题，body 给出观察、依据和推断，允许多段。每条 exception 在 body 后直接成段，不在 body 重复。image 相对输入文件指定 PNG 或 JPEG，caption 为完整图注。没有图时两者留空。先看 Results.md 和 figures 下的图，再交出分节试读材料，计划和修改理由不随稿投递。
+在填 body 之前，按顺序只读上一节 finding、exceptions 和下一节 comparison。设想前一节结果完全相同但下一项实验相反，哪种解释还能成立？把未决的那一点写成下一节的 why。不要在前一节末尾替后文预判方向。读者想看的直接对照缺失时，先按[整篇短稿](whole-paper.md)截断前文，再只用直接前提试写。首节 why 交代起点。why 与 comparison 连起来构成实际首段，保留合适标点。title 为不带编号前缀的成句图文标题，body 给出观察、依据和推断，允许多段。跨实验合写时，按[整篇短稿](whole-paper.md)把共同背景留在 body（可为 ""），series 生成的对读段落紧接其后。locator 覆盖所用各组，观测中写明相应图表。每条 exception 在观测后直接成段，不在 body 重复。image 相对输入文件指定 PNG 或 JPEG，caption 为完整图注。没有图时两者留空。先看 Results.md 和 figures 下的图，再交出分节试读材料，计划和修改理由不随稿投递。
 
 ## 先写到可以分辨两种解释的地方
 
@@ -51,7 +51,7 @@ python3 "$H" rehearse draft.json B
 
 ## 只修改发生变化的部分
 
-edits.json 以节 ID 为键，例如 `{"A":{"reason":"更换对照","why":"…","comparison":"…","body":"…","image":"revised.png","caption":"…"}}`。可修改 title、question、locator、finding、expectations 和整篇模式的 open_question。未动的正文与图沿用首稿。图号沿用原顺序。新增反例用 append_exceptions。科学纠错用 correct 数组，每项包含 before 原句、text 改句、locator、reason，逐条核对。不要通过新建无关项目绕开历史。变更前后见 changes.json。此路径生成独立的未审工作稿，若项目已用其他编辑器继续修改，先协调版本再处理。
+edits.json 以节 ID 为键，例如 `{"A":{"reason":"更换对照","why":"…","comparison":"…","body":"…","image":"revised.png","caption":"…"}}`。可修改 title、question、locator、finding、expectations 和整篇模式的 open_question。series 只改点名的实验和对象，例如 `{"D":{"reason":"核准读数","series":{"复测":{"甲":"甲复测为 12（表二）。"}}}}`，其余观测保留。若比较单位划错，回到原始材料重新分组并另存起草文件。未动的正文与图沿用首稿。图号沿用原顺序。新增反例用 append_exceptions。科学纠错用 correct 数组，每项包含 before 原句、text 改句、locator、reason，逐条核对。不要通过新建无关项目绕开历史。变更前后见 changes.json。此路径生成独立的未审工作稿，若项目已用其他编辑器继续修改，先协调版本再处理。
 
 ## 读者的判断独立交接
 

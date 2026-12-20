@@ -77,7 +77,33 @@ def closing(row):
     return row['finding'] + row.get('open_question', '')
 
 
-def rehearse_route(source, omit=None, through=None):
+def align(row):
+    """Transpose comparisons into paragraphs by unit, keeping unmatched observations."""
+    if 'series' not in row:
+        return [], []
+    series = row['series']
+    if not isinstance(series, dict) or len(series) < 2:
+        raise ContractError('Expected two or more series')
+    units = {}
+    for name, column in series.items():
+        if not name.strip() or not isinstance(column, dict):
+            raise ContractError('Expected named series of observations')
+        for key, value in column.items():
+            if not key.strip() or not isinstance(value, str) or not value.strip():
+                raise ContractError('Omit missing observations instead of supplying empty prose')
+            units.setdefault(key, {})[name] = value
+    if not units:
+        raise ContractError('No observations in series')
+    paired, partial, gaps = [], [], []
+    for key, cells in units.items():
+        missing = [name for name in series if name not in cells]
+        if missing:
+            gaps.append(f"{key} 缺 " + "、".join(missing))
+        (partial if missing else paired).append(''.join(cells.values()))
+    return paired + partial, gaps
+
+
+def rehearse_route(source, omit=None, through=None, spine=False):
     """Read the short manuscript before expanding it. Omission never mutates a draft."""
     spec = read_json(source)
     rows = arrange(spec)
@@ -85,14 +111,24 @@ def rehearse_route(source, omit=None, through=None):
     if ('destination' not in spec or any(x is not None and x not in ids for x in (omit, through))
             or (omit is not None and through == omit)):
         raise ContractError('A destination and valid section selection are required')
-    passages = []
+    passages, notes = [], []
     for row in rows:
         if row['id'] == omit:
             continue
         require_text(row, 'why', 'comparison', 'finding')
-        passages.extend([opening(row), *(e['text'] for e in row['exceptions']), closing(row)])
+        aligned, missing = align(row)
+        if not spine or not passages:
+            passages.append(opening(row))
+        if not spine:
+            passages.extend(aligned)
+        elif 'series' in row:
+            notes.extend([row['id'] + ' · 同对象对读', *aligned])
+            notes.extend('本稿未列 · ' + m for m in missing)
+        passages.extend([*(e['text'] for e in row['exceptions']), closing(row)])
         if row['id'] == through:
             break
+    if notes:
+        passages.extend(['---', *notes])
     return '\n\n'.join(passages)
 
 
@@ -159,7 +195,7 @@ def revise(parent, edits):
         if key not in rows or not patch:
             raise ContractError('Unknown or empty section edit: ' + key)
         extra = set(patch) - {'title','why','body','caption','image','question','comparison',
-                              'finding','locator','expectations','open_question','append_exceptions','correct','reason'}
+                              'finding','locator','expectations','open_question','series','append_exceptions','correct','reason'}
         if extra:
             raise ContractError('Not a draft slot: ' + ', '.join(sorted(extra)))
         require_text(patch, 'reason')
@@ -175,6 +211,13 @@ def revise(parent, edits):
                     matches[0].update(text=change['text'], locator=change['locator'])
             elif field == 'append_exceptions':
                 row['exceptions'].extend(value)
+            elif field == 'series':
+                if not isinstance(value, dict):
+                    raise ContractError('Expected series edits by experiment')
+                for name, cells in value.items():
+                    if not isinstance(cells, dict):
+                        raise ContractError('Expected observations by comparison unit')
+                    row.setdefault('series', {}).setdefault(name, {}).update(cells)
             elif field != 'reason':
                 row[field] = value
         changes.append(dict(section=key, reason=patch['reason'], before=old, after=row,
@@ -203,7 +246,13 @@ def compose(project, source, previous=None):
         spec = prepare(source)
     sections = spec['sections']
     for row in sections:
-        require_text(row, 'title','why','body','comparison','question','finding','locator')
+        require_text(row, 'title','why','comparison','question','finding','locator')
+        if 'series' in row:
+            if 'destination' not in spec or not isinstance(row.get('body'), str):
+                raise ContractError('Use series in a whole-paper draft with a text body')
+            align(row)
+        else:
+            require_text(row, 'body')
         expectations(row)
         if 'open_question' in row:
             if 'destination' not in spec:
@@ -238,7 +287,9 @@ def compose(project, source, previous=None):
         ids = ['Paper']
         # Each incoming comparison sits next to its own result, never on the previous experiment.
         predictions = expectations(row)
-        parts = ['## ' + row['title'], opening(row), row['body']]
+        aligned, _ = align(row)
+        prose = '\n\n'.join(x for x in [row['body'], *aligned] if x)
+        parts = ['## ' + row['title'], opening(row), prose]
         if row.get('image'):
             ext = Path(row['image']).suffix.lower()
             if ext not in ('.png','.jpg','.jpeg'):
@@ -249,7 +300,7 @@ def compose(project, source, previous=None):
         evidence = []
         # In a contrast the observation is evidence, the finding is its interpretation.
         explicit_end = 'destination' in spec or bool(predictions)
-        observation = row['body'] if explicit_end else row['finding']
+        observation = prose if explicit_end else row['finding']
         for j,item in enumerate([dict(text=observation, locator=row['locator'])] + row['exceptions']):
             eid = f'E_{k}_{j}'
             project.put('evidence', dict(id=eid, source_ids=ids if not j else ['Paper'],

@@ -25,6 +25,7 @@ def parser():
     route = sub.add_parser('rehearse-route')
     route.add_argument('file')
     route.add_argument('--omit')
+    route.add_argument('--spine', action='store_true', help='Read the opening and outcomes without local prompts, then see unpaired evidence')
     route.add_argument('--through', help='Stop after this result, without revealing the next question')
     rehearsal = sub.add_parser('rehearse')
     rehearsal.add_argument('file')
@@ -95,7 +96,7 @@ def run(args):
             'review_origin': 'Human or agent supplied; stored checks are attestations, not independent evidence.'}
     if command == 'rehearse-route':
         from .composition import rehearse_route
-        return rehearse_route(args.file, args.omit, args.through)
+        return rehearse_route(args.file, args.omit, args.through, args.spine)
     if command == 'rehearse':
         from .composition import rehearse
         return rehearse(args.file, args.section, args.premises)
