@@ -13,6 +13,8 @@ description: "根据科研材料建立可追溯主张、贡献边界、故事备
 
 ## 从研究材料建立论证
 
+**立意未定时，先给作者一个有理由的推荐。** 读最接近的工作和关键结果，试着把相隔几节的观察放在一起。它们共同解释了什么，或者使哪种新选择成为可能？方法论文里，若删掉一项设计就说不清同行现在能做什么，展开这个设计。几种立意都成立时，[对读开篇和主图](../manuscript-storyboard/references/contribution.md)，说明各自会突出和舍去什么，交由作者取舍。
+
 先检查真实数据、日志、脚本、图表和已有稿件，区分原始观察、派生量、推断和作者目标。关键结果建立 source → evidence → claim 的链接；可计算数字绑定对象、指标、数值、单位、人群、条件及分析版本。记录数据—脚本/参数—输出—图面板的路径，不把可追溯性当作研究设计正确的证明。
 
 claim 写成可独立判断的命题，带 scope、warrant、assumptions、alternatives、evidence_ids。来源身份、内容抽取与主张支持分别判断。状态可为 supported、partial、contradicted、insufficient、unknown、not_assessed；旧判断受材料或依赖变化影响时显示 stale。没有材料时形成缺口清单、可填充大纲或有支持的局部段落，不编造结果。
