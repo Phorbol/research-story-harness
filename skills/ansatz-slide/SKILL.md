@@ -19,6 +19,8 @@ description: 用户要求将论文 PDF、研究材料或已有科研故事做成
 
 `deck brief` 接收 purpose、audience、centralClaim、sections；section.sources 是页面文件名，不是论文证据。`deck outline` 的 evidence 是说明性字符串，不验证科学支持。外部源/claims 的链接和新鲜度要保存在科研项目的投影映射；上游只跟踪自己的页面、素材和意图状态。
 
+多个论文、技术案例和运行记录需要组织为一次交流时，按需读[判断导向的汇报](reference/decision-led-talk.md)：选择能回答听众疑问的证据，区分事实、价值推论和待验证迁移；不默认套用商业说服顺序。
+
 ## 执行
 
 完整复杂汇报的首稿采用同套harness的[首稿视觉决策与严格盲评](../research-harness/references/first-draft-and-blind-review.md)：先选择主次和讲述节奏；需要试页时选择论文实际存在的代表性读者任务，再扩成完整deck，不强制机制页或数据页；保留首次完整稿与自主自修。独立审阅按整套页序和实际PPTX渲染判断，不能把可读但未解决的视觉缺陷标成ready。
@@ -26,7 +28,7 @@ description: 用户要求将论文 PDF、研究材料或已有科研故事做成
 1. 读 [reference/harness-integration.md](reference/harness-integration.md)，确认共用意图、当前使用的证据和主张范围。
 2. 按需要读 [reference/production.md](reference/production.md) 的环境、文件、最小示例，以及 [reference/production/cli.md](reference/production/cli.md) 的实际操作。技术字段见 [reference/technical.md](reference/technical.md)。上游的阅读方法、固定样式和LaTeX偏好是可选参考；当前任务和现有期刊/幻灯片设计优先。
 3. 目录内用 `uv sync --frozen` 建隔离环境，再 `uv run --frozen python scripts/ansatz_slide.py --help`。Python >=3.11、PyYAML 6.0.3；受检导出需要 LibreOffice、Poppler 和可用字体，不改全局配置。
-4. 从共享研究叙事生成页面候选、brief/outline及来源映射；按[论文入口](reference/paper-to-deck.md#把讲述计划变成可试讲的源稿)先试讲困难转折，把结果条件与实际口述、图面绑定。多页先 `deck preflight`，再 `deck import-pages`；修改用 `deck open` 返回的计划和 `deck revise`。按返回证据修复，不用 skip 参数绕过未通过检查。
+4. 从共享研究叙事生成brief/outline；涉及方法原图、裁片或数据表时，先按[证据到页面](reference/production/object-led-pages.md)核对实际选择；复用论文面板时由其直接制页入口生成页面候选与来源映射，不从完成页反向猜来源；按[论文入口](reference/paper-to-deck.md#把讲述计划变成可试讲的源稿)先试讲困难转折，把结果条件与实际口述、图面绑定。多页先 `deck preflight`，再 `deck import-pages`；修改用 `deck open` 返回的计划和 `deck revise`。按返回证据修复，不用 skip 参数绕过未通过检查。
 5. 每页显示支持主张所需的单位、限定和文献定位。报告数值、模拟、示意明确区分；缺失值不补零。数值必须来自可追溯数据，不能凭论文图片估造。
 6. 用户要求可编辑时，按[图示制作](reference/production/figures.md#最终ppt内的编辑能力)选择原生对象或明确的源编辑入口，不把随附SVG或PNG冒称PPT内已分层。检查实际 PPTX 渲染图；只有真实观察后才 `deck review ... --status reviewed --note ...`。导出成功、图片存在、历史测试通过都不是当前稿件视觉或科学通过。
 

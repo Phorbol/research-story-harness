@@ -23,11 +23,15 @@ description: "根据科研材料建立可追溯主张、贡献边界、故事备
 
 按读者的问题安排各段和图表，写清每一步多解决了什么。把研究本身的贡献与后来重构图表、复算或故障测试的贡献分开。容易引起误解的段落可细化到句子。
 
+在故事选择到成稿之间，跨段落或主图的阅读顺序用 [论文叙事与初读](../manuscript-storyboard/SKILL.md)。复用 plan 和 unit，按计划试读实际文字。
+
 ## 写作与更新
 
-编辑者提出候选文本。审阅者从成稿与图表中复述读到的结论，再回原件核实，尤其检查同一解释是否依赖几次分析共用的前提。主张变化时，复查引用它的正文、图注和摘要。局部修辞也要保留因果方向、否定、比较对象、数值归属、范围和不确定性。
+多节 Results 起草和对照返工使用[比较与反例驱动的工作稿](../manuscript-storyboard/references/compose.md)。作者可自行生成工作稿，最终导出另需该顺序、该版本的读者决定。
 
-**使用附带 CLI 的项目**以 `.academic/HEAD` 指向的检查点为准。按共享契约建立 source → evidence → claim 的关联，在 claim 中写明 scope、warrant、assumptions、alternatives、evidence_ids，plan 记录读者问题和各段、各图的依据。分开判断来源身份、内容抽取与主张支持。变动时运行 `impact` 和 `audit`，重评失效的依赖。计划不能把 unknown 变为 supported。候选通过 `propose`、`diff`、逐问题验收和 `accept` 或 `reject` 处理。
+编辑者提出候选文本；审阅者从实际正文与图表中复述并反向提取命题，再回原始材料核实，尤其检查同一解释是否依赖几次分析共用的前提，避免只把台账与稿件互相核对。主张或证据变动时，运行 `impact` 和 `audit` 定位正文、图注和摘要；先重开科学判断，再接受文字补丁。
+
+**使用附带 CLI 的项目**以 `.academic/HEAD` 指向的检查点为准。按共享契约建立 source → evidence → claim 的关联，在 claim 中写明 scope、warrant、assumptions、alternatives、evidence_ids，plan 记录读者问题和各段、各图的依据。分开判断来源身份、内容抽取与主张支持。变动时运行 `impact` 和 `audit`，重评失效的依赖。计划不能把 unknown 变为 supported。候选通过 `propose`、`diff`、逐问题验收和 `accept` 或 `reject` 处理。局部修辞也要保留因果方向、否定、比较对象、数值归属、范围和不确定性。
 
 ## 实际保证
 

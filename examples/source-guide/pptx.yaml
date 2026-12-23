@@ -1,0 +1,10 @@
+{
+  "size": [
+    960,
+    540
+  ],
+  "pages": [
+    "guide.page.yaml"
+  ],
+  "version": "v2"
+}

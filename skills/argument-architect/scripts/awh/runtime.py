@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .contracts import ContractError, KINDS, canonical, read_json, validate
+from .reading import bound_units, sequence
 from .verify import (assertion_checks, changed_files, closure, dependencies, digest_bytes, impact, index,
                      local_artifact, report, stale_bindings, text_digest, validate_state)
 
@@ -228,6 +229,12 @@ class Project:
         required = closure(state, patch['affected_units'] + patch['issue_ids'])
         for unit in replacements:
             old = state['entities']['unit'][unit['id']]
+            for section in state.get('composition', {}).get('spec', {}).get('sections', []):
+                if unit['id'] == 'U_' + section['id']:
+                    for n, exception in enumerate(section['exceptions'], 1):
+                        eid = 'E_' + section['id'] + '_' + str(n)
+                        if exception['text'] not in unit['text'] or eid not in unit['evidence_ids']:
+                            raise ContractError('Retain registered counterevidence or use compose-results --previous with correct: ' + eid)
             if unit['version'] != old['version'] + 1:
                 raise ContractError('Replacement version mismatch: ' + unit['id'])
             # New dependencies must also be included in the read set.
@@ -364,14 +371,14 @@ class Project:
         validate_state(state, self.root)
         return {**report(state, self.root), 'budget': state['budget']}
 
-    def export(self, output, final=False, blind=False, clean=False):
+    def export(self, output, final=False, blind=False, clean=False, order_plan=None):
         if final and blind:
             raise ContractError("Blind review export and final publication export are separate modes")
         state = self.load()
         validate_state(state, self.root)
         status = report(state, self.root)
-        if final and not status['final_export_ready']:
-            raise ContractError('Final export blocked; inspect audit for stale reviews or unresolved issues')
+        if final and (not status['final_export_ready'] or status['reviewed_order_plan'] != order_plan):
+            raise ContractError('Final export blocked; inspect local checks and separate reader decision for this order')
         output = Path(output).resolve()
         if not output.is_relative_to(self.root) or output.is_relative_to(self.meta):
             raise ContractError('Export must be inside the project and outside .academic')
@@ -380,8 +387,19 @@ class Project:
         clean_prose = blind or clean
         lines = [] if clean_prose else ['# Manuscript', '', 'Revision: ' + str(state['revision']), '',
                  'Review state: ' + ('supplied reviews current' if final else 'WORKING DRAFT'), '']
-        for key, unit in state['entities']['unit'].items():
-            lines += ['## ' + unit['kind'] + ('' if clean_prose else ' — ' + key), '', unit['text'], '']
+        units = state['entities']['unit']
+        if order_plan is not None:
+            _, rows = sequence(state, order_plan)
+            ordered = bound_units(state, order_plan, rows)
+            if set(ordered) != set(units):
+                raise ContractError('Order plan must cover every unit. Use reader-path for excerpts.')
+            units = ordered
+        previous = None
+        for key, unit in units.items():
+            if not (order_plan and clean_prose and unit['kind'] == previous):
+                lines += ['## ' + unit['kind'] + ('' if clean_prose else ' — ' + key), '']
+            previous = unit['kind']
+            lines += [unit['text'], '']
             if not final and not clean_prose:
                 lines += ['<!-- claims: ' + ', '.join(unit['claim_ids']) + '; status: ' +
                           status['units'][key]['status'] + ' -->', '']

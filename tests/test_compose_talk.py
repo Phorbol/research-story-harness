@@ -10,6 +10,19 @@ spec.loader.exec_module(module)
 
 
 class TalkProjectionTest(unittest.TestCase):
+    def test_pdf_phrase_check_does_not_accept_notes_or_wrong_slide(self):
+        mapping = {'pages': [{'id': 'cost', 'slide_number': 2, 'notes_blocks': [
+            {'spoken': 'Calibration only', 'visible_text': 'Calibration only'}]}]}
+        self.assertEqual(module.check_visible_text(mapping, ['Calibration only', 'Result'])['status'], 'needs_review')
+        self.assertEqual(module.check_visible_text(mapping, ['Result', 'Calibration\nonly'])['status'], 'declared_text_present')
+        self.assertEqual(module.check_visible_text(mapping, ['Result'])['status'], 'needs_review')
+        self.assertEqual(module.check_visible_text({'pages': [{'notes': 'anything'}]}, ['anything'])['status'], 'not_assessed')
+
+    def test_pdf_phrase_check_rejects_empty_declarations_and_invalid_page(self):
+        for page in [{'slide_number': 0}, {'slide_number': True}, {'notes_blocks': [{'visible_text': ' '}]}]:
+            with self.subTest(page=page), self.assertRaises(ValueError):
+                module.check_visible_text({'pages': [page]}, ['text'])
+
     def test_order_condition_and_source_survive_without_private_prose(self):
         source = {"pages": [{"id": "B", "title": "Comparison", "audience_question": "private plan", "notes_blocks": [
             {"kind": "definition", "spoken": "Define the observed quantity."},
