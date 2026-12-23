@@ -9,9 +9,9 @@ description: 基于可追溯的主张与证据规划、撰写、修改科研论�
 
 整篇 Results、主图重排或读者需要回读时，使用 [论文叙事与初读](../manuscript-storyboard/SKILL.md)，把最早的理解断点改到实际稿件中。
 
-## 工作方式
-
 **起草或重组整稿时，先试写同行会怎样引用本文。** 哪项认识或能力值得他们引用，哪组结果合起来才能说明它？用这句话挑主图、定摘要的重心。[两种开篇的取舍](../manuscript-storyboard/references/contribution.md)取决于读者要做的选择。已有明确立意就沿用，局部润色直接读相关上下文。
+
+## 工作方式
 
 1. 读取现有稿件、数据说明、参考文献与项目指令。辨认任务是探索问题、组织论证、起草、局部修改还是审稿回复。没有结果时保留问题与候选解释，不预设成功故事。
 2. 对需要新增或改变的科学主张建立台账：`id / text / status / evidence_ids / figure_ids / scope / limitations / alternatives`。`status` 区分 `supported / hypothesis / contested / unknown`；来源声明与作者推断分开。缺证据时缩小措辞或显式留空，不补造数值、显著性、引用或机制。
