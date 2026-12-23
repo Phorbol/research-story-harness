@@ -3,7 +3,7 @@ name: manuscript-auditor
 description: "对学术稿件核查主张支持、数值归属、引用覆盖、范围限定及修订引入的错误，输出带原文证据和完成条件的问题。用于论文审阅和候选补丁验收，不将台账一致视为科学有效。"
 ---
 
-审阅实际命题，而非确认写手的自我解释。先读 [科学审阅方法](../argument-architect/references/scientific-review.md) 与 [共享数据契约](../argument-architect/references/contract.md)；执行检查时读 [运行方法](../argument-architect/references/runtime.md)。
+先从成稿复述读者会得到的结论，再对照原件。只要求审阅时保留原稿，给出位置、依据和修改方向。核实支持关系见[科学审阅方法](../argument-architect/references/scientific-review.md)。使用 `.academic` 时读[共享数据契约](../argument-architect/references/contract.md)与[运行方法](../argument-architect/references/runtime.md)。
 
 ## 输入与方法
 
@@ -11,9 +11,11 @@ description: "对学术稿件核查主张支持、数值归属、引用覆盖、
 
 盲审前核对候选的事实材料是否都在审阅读取范围；写手获得的Methods、数据或计算记录漏交时，先补交接材料。区分写手没有依据与审阅者没拿全依据；后者是评测缺口，未补齐前不能计为写手科学误写。
 
-先运行 audit/deps 看文件漂移和旧判断，再从实际正文提取命题，回原始材料核查。分别判断文献身份、抽取准确和对当前命题的支持。数字相同只说明 value_found；完整七字段一致才是 record_matched；二者都不能推出科学 supported。
+核对本次实际版本，从正文与图表反向找出主张，回原始材料核查。分别判断文献身份、抽取准确性和对当前命题的支持。使用状态库时先运行 `audit` 和 `deps` 查文件漂移与旧判断。数字相同只说明 value_found，完整七字段一致才是 record_matched，科学支持需要另判。
 
-贡献说明遗漏与科学命题错误分开记录：在需要贡献表达的任务中，检查读者能否从正文识别方法/认识改变及用途；只给数值和限制可能忠实却不充分。按已写主张判断必要限定，不要求所有局限在所有单元重复，也不将保守程度当作质量。
+**读者会多推出什么？** 单读摘要或图注，复述哪个量在什么条件下改变，数字来自哪个样本、哪轮观测。再连读相邻两句，对照图面与图注。分别成立的事实放在一起，可能让人把共同变化理解为因果，把同一选择下的重复当成对该选择的独立检验，或把事后分析算作方法的自主能力。核对谁在何时提出检验、实际改变了什么、哪些前提仍共享。
+
+**据缺口提出修改。** 理由已有依据却被略去，指出应补的推理。推论本身缺证，说明应保留的发现、需收窄的部分或有辨别力的对照。若只需澄清主语或指代，按表达问题处理。贡献与用途没讲出来也要指出，和科学误写分开。按当前主张判断哪些限定不可省，避免在各处重复无关的局限。
 
 检查新增事实、遗漏关键结果、限定丢失、范围扩大、单位与比较对象错配、相关性变因果、机制替代解释、引用错配和未支持的 novelty。引用存在、引用支持、引用覆盖分别记录；覆盖分母是需要支持的命题，不是参考文献条数。
 
@@ -21,13 +23,17 @@ description: "对学术稿件核查主张支持、数值归属、引用覆盖、
 
 ## 产物
 
-issue.schema.json 记录 location、claim_ids/evidence_ids、type、severity、原始 evidence、requested_change、resolution_test、status。没有看见材料用 unknown；检查后不足用 insufficient；部分支持说明哪部分成立及限制。分歧保留 disputed，不强制收敛成同意。
+一般审阅按问题写明原句或图表位置、可能的误读、证据与改法。材料拿不到和材料已核却不足要分开，部分支持时保留成立的范围。证据与表达均充分时无需修改。
+
+### 已使用状态库的项目
+
+[主张评估](../argument-architect/schemas/assessment.schema.json)回答证据支持到哪一步。未拿到材料用 `unknown`，检查后不足用 `insufficient`，部分支持用 `partial` 并写明限制。[审阅问题](../argument-architect/schemas/issue.schema.json)另记位置、关联主张与证据、类型、严重程度、原始依据、改法和验收条件。问题状态只用 `open`、`disputed` 或 `resolved`。
 
 跨 Results、图注或摘要的问题同时登记 affected_units。验收必须覆盖列出的全部单元；仅修改一个位置不能关闭整个跨稿件问题。旧记录只有自由文本 location 时仍需人工核对覆盖，不能声称已由程序强制检查。
 
-提交 assess/unit-review 时写明 reviewer、原始材料定位、直接观察、解释和检查结果；unit-review 绑定 exact text_sha256，写出 extracted_propositions。每个 pass 都需要任务材料的理由；不把模板的未知项批量改 pass。
+用 `assess` 提交主张评估，用 `review-unit` 提交正文审阅。写明审阅者、原件位置、直接观察、解释和检查结果。正文审阅以 `text_sha256` 绑定实际文本，列出 `extracted_propositions`。每个通过项都需有本次材料中的理由。
 
-候选验收按指定问题逐项核查，严重新错误或正确内容丢失使补丁未通过；issue_resolutions 的证据描述实际完成的核查。通过检查后才 `accept`，否则 `reject` 或保留待定。不要为了关闭问题而重写验收条件。
+按指定问题逐项验收，用 `issue_resolutions` 描述实际完成的核查。新引入严重错误或丢失正确内容时，拒绝候选或保留待定。通过原有验收条件后再 `accept`。
 
 ## 限制与停止
 

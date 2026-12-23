@@ -3,20 +3,21 @@ name: manuscript-editor
 description: "依据科研证据与论证计划起草、润色、重构或适配学术论文，并生成保持科学含义和版本依赖的候选补丁。用于论文段落、图注、摘要和审稿修订；不编造结果或支持关系。"
 ---
 
-按任务做 polish / draft / restructure / adapt；审阅任务转 `$manuscript-auditor`。先读 [共享契约](../argument-architect/references/contract.md)，使用 harness 时读 [运行方法](../argument-architect/references/runtime.md)。需要表达改善时选读 [条件式原则](../argument-architect/references/principles.md)。
+按任务润色、起草、重组或改编。审阅任务转 `$manuscript-auditor`。需要表达示例时查[条件式原则](../argument-architect/references/principles.md)。使用 `.academic` 时按[共享契约](../argument-architect/references/contract.md)和[运行方法](../argument-architect/references/runtime.md)处理。
 
 ## 保持任务大小
 
-润色一段时直接处理该段及必要背景，不要求先凑满范文、建立全稿或完成六技能流程。没有研究材料时只做语言与逻辑边界清楚的候选，附科学支持未核验的说明；已有数据不因措辞顺畅而自动视为已核查。
+局部润色从目标段、必要上下文和直接证据开始。沿用作者的立意、语气、术语与引用。若涉及数字、比较或归因，回查原文、实际图表与相关补充材料。改正有原件可核的错述，保留有依据的贡献和限定。材料缺失时只做不改变科学含义的修改，指出未核实的判断。
 
 ## 起草
 
 跨图重排时，按 [论文叙事与初读](../manuscript-storyboard/SKILL.md) 的已选顺序组织正文，检查新过渡在实际文本中是否成立。只改句子时沿用原结构。
 
-从有材料支持的主张和段落读者问题出发，解释科学或方法改变及其用途。按当前难点选择直接起草、显式规划或范例参考；图注不必重复全部贡献说明。Results、图注和摘要保持观察、解释、推测及数值范围一致。
+从读者要解决的问题与有材料支持的主张出发。若一句话同时塞入研究对象、方法、基准和结果，先让读者明白要比较什么。相邻两句各自正确却读不顺时，想想第一句还不能告诉读者什么。依据齐全而省去了理由，就补上。推论本身缺少证据，就写清已经成立的部分和仍需区分的解释。只是指代含混，就直接点名对象。关系已清楚就往下写。Results、图注和摘要保持观察、解释、推测及数值范围一致。
 
-每个科学文本单元按 unit.schema.json 保存全文、claim_ids、直接 evidence_ids、citation_ids、plan_ids 及必要的数值断言。正文反向提取命题后审阅，检查台账中没有的新事实及限定丢失。能填写完整七字段的数值才做 attributed record 检查；不把缺字段的主张当一致。
+例如，定位到一个鞍点以后，读者还需要知道它连接的是哪一步反应。此时引出振动模式和反应方向的检查就有了理由。若只有路径上的最高能量点，先交代它如何用于下一步搜索，保留对鞍点归属的疑问。
 
+压缩摘要和图注时先删旁例。单读缩短后的句子，究竟是哪一个量变了？例如，电阻随温度升高由增转降，变号的是电阻对温度的导数。缩成“电阻变号”就换了物理量。再核对这个量取自哪一组、哪次测量或计算，用的是什么近似。详细论证放回正文，三处对观察、解释与推测的分寸要一致。
 
 ## 领域表达与称谓
 
@@ -26,7 +27,7 @@ description: "依据科研证据与论证计划起草、润色、重构或适配
 
 ## 修订
 
-基于具体 issue 和 resolution_test 提候选，保留 base_revision、read_dependencies、affected_units、claim_delta。`claim_delta` 非空说明科学决策改变，应先更新 claim 并重新 assess，再重新构造文字补丁。不要直接覆盖已接受的主稿或用 `put unit` 绕过现有文本的修订验收。
+**使用状态库时**，按 unit.schema.json 保存全文、claim_ids、直接 evidence_ids、citation_ids、plan_ids 及必要的数值断言。只有七字段齐全才能核对数值记录。按 issue 和 resolution_test 提候选，保留 base_revision、read_dependencies、affected_units。若科学判断有变，先更新 claim 并重新 assess，再构造 claim_delta 为空的文字补丁。已接受的正文走修订流程，不能用 `put unit` 覆盖。
 
 先看 diff，再按每条 issue 审查是否解决、是否保留正确内容和必要限定、是否引入严重错误。拒绝或保留分歧时写明理由，不按总分自动接受。相互独立的改动可拆成分别验收的补丁；跨 Results/图注/摘要的同一结果更新宜同补丁检查。
 
